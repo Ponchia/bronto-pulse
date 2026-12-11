@@ -171,6 +171,16 @@ test('AI and overall reports remain separate and AI never gets an unavailable-po
   try {
     const empty = await projectReport(config, store, 'project', window, now);
     assert.equal(empty.cards.filter((c) => c.resourceId === 'ai').length, 3);
+    assert.ok(
+      empty.cards
+        .filter((c) => c.resourceId === 'ai')
+        .every((c) => c.label.endsWith(' · Google AI')),
+    );
+    assert.ok(
+      empty.cards
+        .filter((c) => c.resourceId === 'source')
+        .every((c) => c.label.endsWith(' · Google overall')),
+    );
     assert.equal(
       empty.cards.some((c) => c.resourceId === 'ai' && c.metric === 'gsc.position'),
       false,
@@ -213,6 +223,10 @@ test('AI and overall reports remain separate and AI never gets an unavailable-po
     assert.equal(
       report.cards.some((c) => c.resourceId === 'ai' && c.metric === 'gsc.position'),
       false,
+    );
+    assert.deepEqual(
+      report.cards.filter((c) => c.metric === 'gsc.clicks').map((c) => c.label),
+      ['Search clicks · Google overall', 'Search clicks · Google AI'],
     );
     assert.match(report.warnings.join(' '), /do not add these scopes/);
   } finally {
