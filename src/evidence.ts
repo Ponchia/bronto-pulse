@@ -23,10 +23,11 @@ export function metricEvidenceClass(metric: string): EvidenceClass {
     return 'distribution';
   if (['github.stars', 'github.forks'].includes(metric)) return 'interest';
   if (metric === 'github.open_issues') return 'maintenance';
-  if (metric.startsWith('sense6.')) return 'activity';
+  if (metric.startsWith('sense6.') || metric === 'matomo.events') return 'activity';
   if (metric.startsWith('cloudflare.') && metric.endsWith('_p75')) return 'performance';
   if (
     metric.startsWith('gsc.') ||
+    metric.startsWith('bing.') ||
     [
       'github.views',
       'github.unique_viewers',
@@ -38,6 +39,10 @@ export function metricEvidenceClass(metric: string): EvidenceClass {
       'plausible.visitors_daily',
       'umami.pageviews',
       'umami.sessions_daily',
+      'matomo.pageviews',
+      'matomo.visits',
+      'matomo.visitors_daily',
+      'matomo.referrer_visits',
     ].includes(metric)
   )
     return 'discovery';

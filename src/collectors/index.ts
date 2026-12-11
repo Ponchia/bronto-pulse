@@ -8,6 +8,8 @@ import { collectGsc } from './gsc.js';
 import { collectSense6 } from './sense6.js';
 import { collectPlausible } from './plausible.js';
 import { collectUmami } from './umami.js';
+import { collectBing } from './bing.js';
+import { collectMatomo } from './matomo.js';
 export { groups } from './context.js';
 export { probeCloudflare } from './cloudflare.js';
 export function collect(r: Resource, group: string, ctx: CollectContext): Promise<Collected> {
@@ -20,6 +22,10 @@ export function collect(r: Resource, group: string, ctx: CollectContext): Promis
       return collectCloudflare(r, group, ctx);
     case 'gsc':
       return collectGsc(r, group, ctx);
+    case 'bing':
+      return collectBing(r, group, ctx);
+    case 'matomo':
+      return collectMatomo(r, group, ctx);
     case 'sense6':
       return collectSense6(r, ctx);
     case 'plausible':

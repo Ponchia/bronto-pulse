@@ -103,7 +103,7 @@ export function validateCollected(c: Collected, provider: string, maxRows: numbe
     // IANA timezone explicitly, validated at configuration admission.
     invariant(
       ['UTC', 'America/Los_Angeles'].includes(o.timezone) ||
-        (provider === 'plausible' && validAnalyticsTimeZone(o.timezone)),
+        (['plausible', 'matomo', 'bing'].includes(provider) && validAnalyticsTimeZone(o.timezone)),
       'Unsupported source timezone.',
     );
     text(o.methodology, 'methodology', 128);

@@ -107,7 +107,12 @@ export async function observedCoverage(
         const success = successful.get(datasetKey);
         const at = success ? (success.finishedAt ?? success.startedAt) : null;
         const ageHours = at ? (now.getTime() - Date.parse(at)) / 3600000 : null;
-        const timezone = resource.provider === 'gsc' ? 'America/Los_Angeles' : 'UTC';
+        const timezone =
+          resource.provider === 'gsc'
+            ? 'America/Los_Angeles'
+            : 'timezone' in resource
+              ? resource.timezone
+              : 'UTC';
         const sourceToday = dateInZone(now, timezone);
         const observedThrough = observed.get(datasetKey) ?? null;
         const lagDays = observedThrough
@@ -119,7 +124,15 @@ export async function observedCoverage(
           resource.provider === 'github' &&
           ['repository', 'releases', 'referrers', 'paths'].includes(group)
         );
-        const lagThresholdDays = daily ? (resource.provider === 'gsc' ? 4 : 2) : null;
+        const lagThresholdDays = daily
+          ? resource.provider === 'gsc'
+            ? 4
+            : resource.provider === 'bing'
+              ? group === 'totals'
+                ? 4
+                : 9
+              : 2
+          : null;
         const accessError =
           last?.status === 'failed' && (last.code === 'AUTH' || last.code === 'PERMISSION');
         return {

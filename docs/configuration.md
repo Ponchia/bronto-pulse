@@ -179,3 +179,7 @@ a job fits a Workers plan. High-cardinality providers may require one-day
 chunks. A hit row limit fails closed; publication never guesses that a truncated
 response is complete. `collectQueries` is false unless explicitly enabled on a
 Search Console resource. Review retention and disclosure before enabling it.
+
+## Complete website coverage
+
+The optional registration on project.websites records public/draft/redirect status, owner and controller readiness, and separate Google/Bing/audience connections even before a source is available. See [the website register contract](website-register-and-search.md). Existing source identities and historical authority policies remain unchanged.

@@ -107,7 +107,9 @@ export function planCollection(
     const timezone =
       resource.provider === 'gsc'
         ? 'America/Los_Angeles'
-        : resource.provider === 'plausible'
+        : resource.provider === 'plausible' ||
+            resource.provider === 'matomo' ||
+            resource.provider === 'bing'
           ? resource.timezone
           : 'UTC';
     const today = dateInZone(now, timezone);

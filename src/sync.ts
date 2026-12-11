@@ -150,7 +150,9 @@ export async function sync(
         resource.lookbackDaysByGroup?.[group] ?? config.settings.lookbackDays,
         resource.provider === 'gsc'
           ? 'America/Los_Angeles'
-          : resource.provider === 'plausible'
+          : resource.provider === 'plausible' ||
+              resource.provider === 'matomo' ||
+              resource.provider === 'bing'
             ? resource.timezone
             : 'UTC',
       );
@@ -302,13 +304,22 @@ export async function doctor(
         now,
         resource.provider === 'gsc'
           ? 'America/Los_Angeles'
-          : resource.provider === 'plausible'
+          : resource.provider === 'plausible' ||
+              resource.provider === 'matomo' ||
+              resource.provider === 'bing'
             ? resource.timezone
             : 'UTC',
       );
       const lagDays = latestDate ? Math.max(0, daysBetween(latestDate, sourceToday) - 1) : null;
       const runAge = latest ? (now.getTime() - Date.parse(latest.startedAt)) / 3600000 : null;
-      const lagThreshold = resource.provider === 'gsc' ? 4 : 2;
+      const lagThreshold =
+        resource.provider === 'gsc'
+          ? 4
+          : resource.provider === 'bing'
+            ? group === 'totals'
+              ? 4
+              : 9
+            : 2;
       const daily = !(
         resource.provider === 'github' &&
         ['repository', 'releases', 'referrers', 'paths'].includes(group)
@@ -447,7 +458,9 @@ export async function probe(config: Config, secrets: Secrets, options: SyncOptio
     const sourceTimezone =
       resource.provider === 'gsc'
         ? 'America/Los_Angeles'
-        : resource.provider === 'plausible'
+        : resource.provider === 'plausible' ||
+            resource.provider === 'matomo' ||
+            resource.provider === 'bing'
           ? resource.timezone
           : 'UTC';
     const context = {

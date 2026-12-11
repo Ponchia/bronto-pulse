@@ -49,7 +49,7 @@ older than this setting rejects a stored configuration that contains
 `refreshHoursByGroup`: remove the key before rolling back.
 
 The source calendar remains native: GSC uses Pacific source dates,
-Plausible uses its configured IANA timezone, others use UTC unless
+Plausible, Matomo and Bing use their explicitly configured IANA timezone, others use UTC unless
 their metric contract explicitly says otherwise. Missing observations
 remain unknown, not confirmed zero.
 
@@ -164,7 +164,7 @@ newest complete source day. Normal run history remains unchanged.
 A run counts as regular when its window ends on or after the last
 complete day of the source calendar at the moment it started. SQLite
 and D1 have no IANA calendar, so UTC sources are matched exactly in
-SQL, while Search Console and Plausible runs are read newest first from
+SQL, while Search Console, Plausible, Matomo and Bing runs are read newest first from
 a two-day band and checked against the exact Pacific or site timezone.
 A newer explicit window that ends one or two days back therefore cannot
 hide the regular run before it.

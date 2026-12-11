@@ -1,4 +1,5 @@
 import * as z from 'zod/mini';
+import { groups } from './collectors/context.js';
 import type { Config } from './config.js';
 import { PulseError } from './errors.js';
 
@@ -74,6 +75,30 @@ const inventorySchema = z.strictObject({
           ),
         }),
         z.strictObject({
+          provider: z.literal('bing'),
+          siteUrl: z.string().check(z.maxLength(500)),
+          groups: z._default(z.array(z.enum(gscGroups)).check(z.minLength(1), z.maxLength(3)), [
+            'totals',
+            'pages',
+          ]),
+        }),
+        z.strictObject({
+          provider: z.literal('matomo'),
+          hostname: z
+            .string()
+            .check(z.maxLength(253), z.regex(/^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/)),
+          projectId: z.optional(
+            z.string().check(z.maxLength(120), z.regex(/^[A-Za-z0-9][A-Za-z0-9._:-]*$/)),
+          ),
+          pathPrefix: z.optional(z.string().check(z.maxLength(500), z.regex(/^\/[^?#]*$/))),
+          groups: z._default(
+            z
+              .array(z.enum(['traffic', 'pages', 'referrers', 'events']))
+              .check(z.minLength(1), z.maxLength(4)),
+            ['traffic', 'pages'],
+          ),
+        }),
+        z.strictObject({
           provider: z.literal('gsc'),
           siteUrl: z.string().check(z.maxLength(500)),
           groups: z._default(z.array(z.enum(gscGroups)).check(z.minLength(1), z.maxLength(3)), [
@@ -86,7 +111,7 @@ const inventorySchema = z.strictObject({
 });
 export type CoverageInventory = z.infer<typeof inventorySchema>;
 export interface CoverageEntry {
-  provider: 'github' | 'npm' | 'cloudflare' | 'gsc';
+  provider: 'github' | 'npm' | 'cloudflare' | 'gsc' | 'bing' | 'matomo';
   identity: string;
   projectId?: string;
   pathPrefix?: string;
@@ -119,16 +144,20 @@ export function auditCoverage(config: Config, input: unknown): CoverageAudit {
         ? expected.repository.toLowerCase()
         : expected.provider === 'npm'
           ? expected.package
-          : expected.provider === 'cloudflare'
+          : expected.provider === 'cloudflare' || expected.provider === 'matomo'
             ? expected.hostname.toLowerCase()
             : gscIdentity(expected.siteUrl);
-    if (expected.provider === 'cloudflare' && expected.pathPrefix && !expected.projectId)
-      throw new PulseError('CONFIG', 'Path-scoped Cloudflare inventory requires a projectId.');
+    if (
+      (expected.provider === 'cloudflare' || expected.provider === 'matomo') &&
+      expected.pathPrefix &&
+      !expected.projectId
+    )
+      throw new PulseError('CONFIG', 'Path-scoped website inventory requires a projectId.');
     const key =
       expected.provider +
       ':' +
       identity +
-      (expected.provider === 'cloudflare' && expected.projectId
+      ((expected.provider === 'cloudflare' || expected.provider === 'matomo') && expected.projectId
         ? ':' + expected.projectId + ':' + (expected.pathPrefix ?? '')
         : '');
     if (seen.has(key))
@@ -147,9 +176,17 @@ export function auditCoverage(config: Config, input: unknown): CoverageAudit {
       if (expected.provider === 'github')
         return r.provider === 'github' && r.repository.toLowerCase() === identity;
       if (expected.provider === 'npm') return r.provider === 'npm' && r.package === identity;
-      if (expected.provider === 'cloudflare')
-        return r.provider === 'cloudflare' && r.hostname?.toLowerCase() === identity;
-      return r.provider === 'gsc' && gscIdentity(r.siteUrl) === identity;
+      if (expected.provider === 'cloudflare' || expected.provider === 'matomo')
+        return (
+          r.provider === expected.provider &&
+          (r.provider === 'cloudflare' || r.provider === 'matomo') &&
+          r.hostname?.toLowerCase() === identity
+        );
+      return (
+        r.provider === expected.provider &&
+        (r.provider === 'gsc' || r.provider === 'bing') &&
+        gscIdentity(r.siteUrl) === identity
+      );
     });
     const active = matches.filter((r) => r.enabled);
     const normalizePrefix = (path: string) => (path === '/' ? '/' : path.replace(/\/+$/, ''));
@@ -167,7 +204,7 @@ export function auditCoverage(config: Config, input: unknown): CoverageAudit {
       (!asOf ||
         ((!binding.effectiveFrom || binding.effectiveFrom <= asOf) &&
           (!binding.effectiveTo || binding.effectiveTo >= asOf))) &&
-      (expected.provider !== 'cloudflare' ||
+      ((expected.provider !== 'cloudflare' && expected.provider !== 'matomo') ||
         ((!expected.projectId || expected.projectId === projectId) &&
           (!binding.scope?.hostname || binding.scope.hostname.toLowerCase() === identity) &&
           (!expected.pathPrefix ||
@@ -180,25 +217,7 @@ export function auditCoverage(config: Config, input: unknown): CoverageAudit {
       .filter((p) => p.resources.some((b) => bound.some((r) => isBoundAtDate(b, r.id, p.id))))
       .map((p) => p.id)
       .sort();
-    const present = new Set(
-      bound.flatMap((r) => {
-        switch (r.provider) {
-          case 'github':
-          case 'cloudflare':
-            return r.groups;
-          case 'npm':
-            return ['downloads'];
-          case 'gsc':
-            return [
-              'totals',
-              ...(r.collectPages ? ['pages'] : []),
-              ...(r.collectQueries ? ['queries'] : []),
-            ];
-          default:
-            return [];
-        }
-      }),
-    );
+    const present = new Set(bound.flatMap((r) => groups(r)));
     const missingGroups = requested.filter((g) => !present.has(g));
     const state = !matches.length
       ? 'missing'
@@ -212,7 +231,8 @@ export function auditCoverage(config: Config, input: unknown): CoverageAudit {
     return {
       provider: expected.provider,
       identity,
-      ...(expected.provider === 'cloudflare' && expected.projectId
+      ...((expected.provider === 'cloudflare' || expected.provider === 'matomo') &&
+      expected.projectId
         ? {
             projectId: expected.projectId,
             ...(expected.pathPrefix ? { pathPrefix: expected.pathPrefix } : {}),

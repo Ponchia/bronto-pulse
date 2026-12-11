@@ -165,13 +165,16 @@ function spark(points, window) {
 }
 const priority = [
   'cloudflare.pageviews',
+  'matomo.pageviews',
   'github.views',
   'npm.downloads',
   'gsc.clicks',
+  'bing.clicks',
   'sense6.test_started',
   'github.clones',
   'github.stars',
   'gsc.impressions',
+  'bing.impressions',
   'sense6.test_completed',
 ];
 function sortedCards(cards) {
@@ -393,7 +396,12 @@ function sourceComparisonPanel(report) {
     ...new Set(
       report.cards
         .filter((card) =>
-          ['cloudflare.pageviews', 'plausible.pageviews', 'umami.pageviews'].includes(card.metric),
+          [
+            'cloudflare.pageviews',
+            'plausible.pageviews',
+            'umami.pageviews',
+            'matomo.pageviews',
+          ].includes(card.metric),
         )
         .map((card) => card.resourceId),
     ),
@@ -536,7 +544,7 @@ function websitePolicyPanel(report) {
   for (const site of report.websites) {
     const article = el('article', { class: 'website-policy-card' });
     const title = el('div', { class: 'website-policy-title' }, [
-      el('h3', { text: site.hostname }),
+      el('h3', { text: site.registration?.label ?? site.hostname + (site.pathPrefix ?? '') }),
       status(
         site.status === 'ready'
           ? 'complete'
@@ -562,6 +570,60 @@ function websitePolicyPanel(report) {
       }),
       el('p', { class: 'small muted', text: site.reason }),
     );
+    if (site.registration) {
+      const registration = site.registration;
+      article.append(
+        el('p', {
+          class: 'small muted',
+          text:
+            site.hostname +
+            (site.pathPrefix ?? '') +
+            ' · ' +
+            registration.publication +
+            ' · indexing ' +
+            registration.indexing +
+            ' · registered ' +
+            registration.effectiveFrom,
+        }),
+        table(
+          ['Coverage', 'Connection status', 'Last checked'],
+          ['google', 'bing', 'audience'].map((provider) => {
+            const item = registration[provider];
+            return [
+              {
+                google: 'Google Search Console',
+                bing: 'Bing Webmaster Tools',
+                audience: 'Audience measurement',
+              }[provider],
+              item.status +
+                (item.property ? ' · ' + item.property : '') +
+                (item.note ? ' · ' + item.note : ''),
+              item.checkedAt ?? 'Not recorded',
+            ];
+          }),
+          'website-connections',
+        ),
+        el('p', {
+          class: 'small muted',
+          text:
+            'Owner: ' +
+            (registration.owner.label ?? registration.owner.status) +
+            ' · Data controller: ' +
+            (registration.controller.label ?? registration.controller.status),
+        }),
+      );
+      if (registration.excludedRegions?.length)
+        article.append(
+          el('p', {
+            class: 'small muted',
+            text: 'Audience measurement excludes: ' + registration.excludedRegions.join(', '),
+          }),
+        );
+      if (registration.redirectTo)
+        article.append(
+          el('p', { class: 'small muted', text: 'Redirect target: ' + registration.redirectTo }),
+        );
+    }
     article.append(
       table(
         ['Website analytics resource', 'Reported pageviews', 'Coverage / calendar'],

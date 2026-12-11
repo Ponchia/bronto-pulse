@@ -17,10 +17,11 @@ export function credentialStatus(
   env: Secrets,
 ): { available: boolean; method: string; missing: string[] } {
   if (!c) return { available: false, method: 'unconfigured', missing: ['connection'] };
-  const method =
-    c.tokenEnv && env[c.tokenEnv]
+  const method = c.apiKeyEnv
+    ? 'api-key'
+    : c.tokenEnv && env[c.tokenEnv]
       ? 'token'
-      : c.provider === 'gsc'
+      : c.provider === 'gsc' || c.provider === 'bing'
         ? c.serviceAccountJsonEnv
           ? 'service-account'
           : 'oauth-refresh'
@@ -28,13 +29,15 @@ export function credentialStatus(
           ? 'github-app'
           : 'token';
   const names =
-    method === 'token'
-      ? [c.tokenEnv]
-      : method === 'service-account'
-        ? [c.serviceAccountJsonEnv]
-        : method === 'oauth-refresh'
-          ? [c.clientIdEnv, c.clientSecretEnv, c.refreshTokenEnv]
-          : [c.appIdEnv, c.privateKeyEnv, c.installationIdEnv];
+    method === 'api-key'
+      ? [c.apiKeyEnv]
+      : method === 'token'
+        ? [c.tokenEnv]
+        : method === 'service-account'
+          ? [c.serviceAccountJsonEnv]
+          : method === 'oauth-refresh'
+            ? [c.clientIdEnv, c.clientSecretEnv, c.refreshTokenEnv]
+            : [c.appIdEnv, c.privateKeyEnv, c.installationIdEnv];
   const missing = names.filter((n) => !n || !env[n]).map((n) => n ?? '(not configured)');
   return { available: missing.length === 0, method, missing };
 }
@@ -142,10 +145,11 @@ export class Credentials {
   async token(c: Connection | undefined): Promise<string> {
     if (!c)
       throw new PulseError('AUTH', 'No credential connection is configured for this resource.');
+    if (c.provider === 'bing' && c.apiKeyEnv) return required(this.env, c.apiKeyEnv);
     if (c.tokenEnv && this.env[c.tokenEnv]) return required(this.env, c.tokenEnv);
     const cached = this.cache.get(c.id);
     if (cached && cached.expires > this.now().getTime() + 60000) return cached.value;
-    if (c.provider === 'gsc') {
+    if (c.provider === 'gsc' || c.provider === 'bing') {
       const body = new URLSearchParams(
         c.serviceAccountJsonEnv
           ? {
@@ -163,13 +167,18 @@ export class Credentials {
             },
       );
       const data = object(
-        await this.http.json('https://oauth2.googleapis.com/token', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body,
-        }),
+        await this.http.json(
+          c.provider === 'bing'
+            ? 'https://www.bing.com/webmasters/oauth/token'
+            : 'https://oauth2.googleapis.com/token',
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body,
+          },
+        ),
       );
-      const value = text(data.access_token, 'Google access token', 8192);
+      const value = text(data.access_token, 'Provider access token', 8192);
       const lifetime =
         data.expires_in === undefined
           ? 3600
@@ -179,7 +188,10 @@ export class Credentials {
             ? Math.min(data.expires_in, 3600)
             : 0;
       if (!value || lifetime === 0)
-        throw new PulseError('AUTH', 'Google returned an invalid token lifetime or access token.');
+        throw new PulseError(
+          'AUTH',
+          'Provider returned an invalid token lifetime or access token.',
+        );
       this.cache.set(c.id, { value, expires: this.now().getTime() + lifetime * 1000 });
       return value;
     }

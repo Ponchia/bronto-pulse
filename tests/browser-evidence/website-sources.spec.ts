@@ -18,6 +18,10 @@ for (const width of [320, 1440])
     const panel = page.locator('.website-policy-panel');
     await expect(panel).toContainText('sense6.example.org');
     await expect(panel).toContainText('Preferred source: sense6-rum');
+    await expect(panel).toContainText('Google Search Console');
+    await expect(panel).toContainText('Bing Webmaster Tools');
+    await expect(panel).toContainText('Demonstration has no Bing account credential.');
+    await expect(panel).toContainText('Data controller: pending');
     await expect(panel).toContainText('provider-defined pageviews');
     await expect(panel).toContainText('plausible · sense6-plausible');
     await expect(panel).toContainText('umami · sense6-umami');
