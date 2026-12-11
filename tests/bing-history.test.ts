@@ -14,17 +14,25 @@ function configuration(overall = 'https://example.com/docs/', bing = overall): C
       { id: 'overall', provider: 'gsc', connection: 'google', siteUrl: overall },
       { id: 'bing', provider: 'bing', connection: 'bing', siteUrl: bing, timezone: 'UTC' },
     ],
-    projects: [{ id: 'project', label: 'Proven project', resources: [
-      { resource: 'overall', effectiveFrom: '2026-07-18' },
-      { resource: 'bing', effectiveFrom: '2026-12-11' },
-    ] }],
+    projects: [
+      {
+        id: 'project',
+        label: 'Proven project',
+        resources: [
+          { resource: 'overall', effectiveFrom: '2026-07-18' },
+          { resource: 'bing', effectiveFrom: '2026-12-11' },
+        ],
+      },
+    ],
   });
 }
 function extend(config: Config, from: string | undefined = '2026-07-18'): Config {
   const next = structuredClone(config);
-  for (const binding of next.projects[0]!.resources) if (binding.resource === 'bing') {
-    if (from) binding.effectiveFrom = from;
-    else delete binding.effectiveFrom;
+  for (const binding of next.projects[0]!.resources) {
+    if (binding.resource === 'bing') {
+      if (from) binding.effectiveFrom = from;
+      else delete binding.effectiveFrom;
+    }
   }
   return next;
 }
@@ -38,14 +46,21 @@ test('Bing history inherits the exact proven URL-prefix project binding without 
   assert.deepEqual(after.resources, before.resources);
   assert.deepEqual(after.projects[0]!.resources[0], before.projects[0]!.resources[0]);
   const store = await database(before);
-  try { await store.register(after, new Date('2026-12-11T12:00:00Z')); }
-  finally { store.driver.close?.(); }
+  try {
+    await store.register(after, new Date('2026-12-11T12:00:00Z'));
+  } finally {
+    store.driver.close?.();
+  }
 });
 
 test('a proven domain admits only its exact root HTTPS property, not another host, path or port', () => {
   const before = configuration('sc-domain:example.com', 'https://example.com/');
   assertHistoricalMappings(before, extend(before), '2026-12-11');
-  for (const url of ['https://sub.example.com/', 'https://example.com/docs/', 'https://example.com:8443/']) {
+  for (const url of [
+    'https://sub.example.com/',
+    'https://example.com/docs/',
+    'https://example.com:8443/',
+  ]) {
     const other = configuration('sc-domain:example.com', url);
     assertRefused(other, extend(other));
   }
