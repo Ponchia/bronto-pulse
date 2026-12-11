@@ -99,6 +99,43 @@ Sources: [Search Analytics query](https://developers.google.com/webmaster-tools/
 [OAuth expiration](https://developers.google.com/identity/protocols/oauth2#expiration),
 [service-account exchange](https://developers.google.com/identity/protocols/oauth2/service-account).
 
+### Generative AI performance
+
+Set `searchScope: "generativeAi"` on a **separate GSC resource** using `searchType: "web"`
+(or `"discover"`). Keep the existing overall resource and its ID unchanged. Omitting
+`searchScope`, or setting `"overall"`, preserves the established source identity,
+request and series. The AI resource gets a distinct identity and methodology,
+uses finalized data, and can collect daily totals plus optional page breakdowns.
+`collectQueries: true` is rejected; Google supplies neither query breakdowns nor
+position for this scope. Pulse emits no position metric or unavailable-position card.
+
+Google's AI scope is a **subset of overall performance**, so the scopes must never
+be added together. It measures the selected Google search surface, not ChatGPT,
+Perplexity or all AI discovery. Missing rows remain absent; explicit zero-click and
+zero-impression rows are retained. The API's top-row limits still apply to pages.
+History starts on 18 May 2026; select a bounded window within that history. The
+existing coverage inventory describes overall property coverage and is not
+satisfied by an AI-only resource.
+
+```json
+{
+  "id": "search-ai",
+  "provider": "gsc",
+  "connection": "search",
+  "siteUrl": "sc-domain:example.com",
+  "searchType": "web",
+  "searchScope": "generativeAi",
+  "collectPages": true,
+  "collectQueries": false
+}
+```
+
+Bind both resources explicitly to the project. Enrolling the additional resource
+and backfilling it are operator actions; no existing source is automatically
+changed. Country/device and web multimodal collection are not implemented.
+See Google's [scope announcement](https://developers.google.com/search/blog/2026/12/search-console-api-ai-platforms)
+and [query reference](https://developers.google.com/webmaster-tools/v1/searchanalytics/query).
+
 ### Explicit URL inspection
 
 Create a private JSON array of 1–20 HTTPS URLs and run:

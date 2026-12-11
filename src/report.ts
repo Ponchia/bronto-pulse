@@ -304,6 +304,8 @@ function buildCards(
   }
   for (const group of primaryGroups(r, b).filter((x) => groups(r).includes(x))) {
     for (const metric of groupMetrics[`${r.provider}:${group}`] ?? []) {
+      if (r.provider === 'gsc' && r.searchScope === 'generativeAi' && metric === 'gsc.position')
+        continue;
       if (!accepted.some((o) => o.metric === metric))
         buckets.set(metric, { metric, dimensions: {}, methodology: 'unavailable', rows: [] });
     }
@@ -331,6 +333,10 @@ export async function projectReport(
   for (const binding of project.resources) {
     const resource = config.resources.find((r) => r.id === binding.resource)!;
     if (resource.provider === 'gsc') {
+      if (resource.searchScope === 'generativeAi')
+        warnings.push(
+          `${resource.id}: generative AI is included in overall search performance; do not add these scopes or interpret it as all AI-platform traffic. Position and query data are unavailable.`,
+        );
       for (const row of await store.inspections(resource.id, window)) {
         const url = new URL(row.url),
           date = row.inspectedAt.slice(0, 10);

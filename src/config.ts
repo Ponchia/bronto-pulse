@@ -148,6 +148,8 @@ const resource = z.discriminatedUnion('provider', [
       z.enum(['web', 'image', 'video', 'news', 'discover', 'googleNews']),
       'web',
     ),
+    // Omission preserves the established overall identity and observations.
+    searchScope: z.optional(z.enum(['overall', 'generativeAi'])),
     collectPages: z._default(z.boolean(), true),
     collectQueries: z._default(z.boolean(), false),
     // Opt-in recent-date corrections, one source day per separate invocation.
@@ -406,6 +408,12 @@ export function parseConfig(input: unknown): Config {
         );
     }
   for (const r of c.resources) {
+    if (r.provider === 'gsc' && r.searchScope === 'generativeAi') {
+      if (!['web', 'discover'].includes(r.searchType))
+        throw new PulseError('CONFIG', 'Generative AI scope requires web or discover search.');
+      if (r.collectQueries)
+        throw new PulseError('CONFIG', 'Generative AI scope does not support query collection.');
+    }
     if (r.provider === 'npm' && r.connection)
       throw new PulseError('CONFIG', 'npm downloads must not receive private credentials.');
     if (['plausible', 'umami', 'matomo', 'bing'].includes(r.provider) && !r.connection)
@@ -761,7 +769,7 @@ export function resourceIdentity(r: Resource, connections?: readonly Connection[
     case 'cloudflare':
       return `cloudflare:${r.accountId}:${r.siteTag}`;
     case 'gsc':
-      return `gsc:${r.siteUrl}:${r.searchType}`;
+      return `gsc:${r.siteUrl}:${r.searchType}${r.searchScope === 'generativeAi' ? ':generativeAi' : ''}`;
     // The provider instance is identity, distinct from the measured site.
     // Hosted identities are unchanged; a self-hosted one fails closed
     // without its connection rather than passing for the hosted dataset.

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add opt-in Google generative AI Search Console resources with separate source
+  identities, finalized totals and page breakdowns. Preserve overall history,
+  explicit zeros and missing data; omit unavailable position/query metrics and
+  warn that AI performance is a subset of overall search.
+
 - Add bounded read-only MCP tools for project reviews, exact evidence, collection
   health and resource relationships, with local stdio and authenticated hosted
   transports. Include a source plugin and review skill for Codex and Claude.

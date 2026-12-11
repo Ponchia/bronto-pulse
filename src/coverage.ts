@@ -182,9 +182,11 @@ export function auditCoverage(config: Config, input: unknown): CoverageAudit {
           (r.provider === 'cloudflare' || r.provider === 'matomo') &&
           r.hostname?.toLowerCase() === identity
         );
+      // This inventory describes overall property coverage, not an overlapping AI subset.
       return (
         r.provider === expected.provider &&
         (r.provider === 'gsc' || r.provider === 'bing') &&
+        (r.provider !== 'gsc' || r.searchScope !== 'generativeAi') &&
         gscIdentity(r.siteUrl) === identity
       );
     });
