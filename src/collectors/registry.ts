@@ -1,5 +1,5 @@
 import type { Provider } from '../config.js';
-import type { MetricDefinition } from '../model.js';
+import { BING_CRAWL_METRIC_KEYS, type MetricDefinition } from '../model.js';
 
 /** Capabilities are declared, never inferred from a successful HTTP response. */
 export interface ConnectorManifest {
@@ -112,8 +112,14 @@ export const CONNECTOR_CATALOG: Readonly<Record<Provider, ConnectorManifest>> = 
     authentication: 'api-key-or-oauth-read-methods',
     endpoints: ['https://ssl.bing.com', 'https://www.bing.com'],
     supportedRuntimes: ['node', 'worker'],
-    groups: ['totals', 'pages', 'queries'],
-    metrics: ['bing.clicks', 'bing.impressions', 'bing.ctr', 'bing.position'],
+    groups: ['totals', 'pages', 'queries', 'crawl'],
+    metrics: [
+      'bing.clicks',
+      'bing.impressions',
+      'bing.ctr',
+      'bing.position',
+      ...BING_CRAWL_METRIC_KEYS,
+    ],
     history: 'bounded-daily',
     defaultTimeZone: 'site',
     providerOrigin: 'fixed',

@@ -67,6 +67,109 @@ const m = (
   aggregation: MetricDefinition['aggregation'],
   caveat = '',
 ): MetricDefinition => ({ key, label, unit, aggregation, caveat });
+const bingCrawlMetrics: readonly MetricDefinition[] = [
+  m(
+    'bing.crawled_pages',
+    'Pages crawled on source day (Bing)',
+    'pages',
+    'none',
+    'Provider count for the displayed native source day. Counts and classifications can persist across dates; no period sum, unique-URL or visitor interpretation.',
+  ),
+  m(
+    'bing.crawl_errors',
+    'Crawl errors on source day (Bing)',
+    'errors',
+    'none',
+    'Provider count for the displayed native source day. Counts and classifications can persist across dates; no period sum, unique-URL or visitor interpretation.',
+  ),
+  m(
+    'bing.indexed_pages',
+    'Indexed pages (Bing)',
+    'pages',
+    'latest',
+    'Latest provider inventory within the selected range. Never sum across dates or add to search clicks or visitor counts.',
+  ),
+  m(
+    'bing.inbound_links',
+    'Inbound links (Bing)',
+    'links',
+    'latest',
+    'Latest provider inventory within the selected range. Never sum across dates or add to search clicks or visitor counts.',
+  ),
+  m(
+    'bing.crawl_http_2xx',
+    'Pages with HTTP 2xx (Bing)',
+    'pages',
+    'none',
+    'Provider count for the displayed native source day. Counts and classifications can persist across dates; no period sum, unique-URL or visitor interpretation.',
+  ),
+  m(
+    'bing.crawl_http_301',
+    'Pages with HTTP 301 (Bing)',
+    'pages',
+    'none',
+    'Provider count for the displayed native source day. Counts and classifications can persist across dates; no period sum, unique-URL or visitor interpretation.',
+  ),
+  m(
+    'bing.crawl_http_302',
+    'Pages with HTTP 302 (Bing)',
+    'pages',
+    'none',
+    'Provider count for the displayed native source day. Counts and classifications can persist across dates; no period sum, unique-URL or visitor interpretation.',
+  ),
+  m(
+    'bing.crawl_http_4xx',
+    'Pages with HTTP 4xx (Bing)',
+    'pages',
+    'none',
+    'Provider count for the displayed native source day. Counts and classifications can persist across dates; no period sum, unique-URL or visitor interpretation.',
+  ),
+  m(
+    'bing.crawl_http_5xx',
+    'Pages with HTTP 5xx (Bing)',
+    'pages',
+    'none',
+    'Provider count for the displayed native source day. Counts and classifications can persist across dates; no period sum, unique-URL or visitor interpretation.',
+  ),
+  m(
+    'bing.crawl_other_codes',
+    'Pages with other response codes (Bing)',
+    'pages',
+    'none',
+    'Provider count for the displayed native source day. Counts and classifications can persist across dates; no period sum, unique-URL or visitor interpretation.',
+  ),
+  m(
+    'bing.crawl_robots_blocked',
+    'Pages blocked by robots.txt (Bing)',
+    'pages',
+    'none',
+    'Provider count for the displayed native source day. Counts and classifications can persist across dates; no period sum, unique-URL or visitor interpretation.',
+  ),
+  m(
+    'bing.crawl_timeouts',
+    'Crawl connection timeouts (Bing)',
+    'errors',
+    'none',
+    'Provider count for the displayed native source day. Counts and classifications can persist across dates; no period sum, unique-URL or visitor interpretation.',
+  ),
+  m(
+    'bing.crawl_dns_failures',
+    'Crawl DNS failures (Bing)',
+    'errors',
+    'none',
+    'Provider count for the displayed native source day. Counts and classifications can persist across dates; no period sum, unique-URL or visitor interpretation.',
+  ),
+  m(
+    'bing.crawl_malware',
+    'Pages flagged for malware (Bing)',
+    'pages',
+    'none',
+    'Provider count for the displayed native source day. Counts and classifications can persist across dates; no period sum, unique-URL or visitor interpretation.',
+  ),
+];
+export const BING_CRAWL_METRIC_KEYS: readonly string[] = Object.freeze(
+  bingCrawlMetrics.map((metric) => metric.key),
+);
 export const METRICS: Readonly<Record<string, MetricDefinition>> = Object.freeze(
   Object.fromEntries(
     [
@@ -296,6 +399,7 @@ export const METRICS: Readonly<Record<string, MetricDefinition>> = Object.freeze
         'weighted_mean',
         'Impression-weighted within the same top-page/query scope; not average click position.',
       ),
+      ...bingCrawlMetrics,
       ...['site_loaded', 'test_viewed', 'test_started', 'test_completed', 'report_downloaded'].map(
         (x) =>
           m(

@@ -870,6 +870,10 @@
               "collectQueries": {
                 "default": false,
                 "type": "boolean"
+              },
+              "collectCrawlStats": {
+                "default": false,
+                "type": "boolean"
               }
             },
             "required": [
@@ -879,7 +883,8 @@
               "siteUrl",
               "timezone",
               "collectPages",
-              "collectQueries"
+              "collectQueries",
+              "collectCrawlStats"
             ],
             "additionalProperties": false
           },
