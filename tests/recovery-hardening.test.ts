@@ -211,3 +211,118 @@ test('switching from property totals to all-page rows is a historical scope chan
   });
   assert.throws(() => assertHistoricalMappings(c, updated, '2026-10-14'), /Historical mapping/);
 });
+
+function aiHistoryConfig() {
+  const base = fixture('gsc');
+  const overall = base.resources[0]!;
+  if (overall.provider !== 'gsc') assert.fail();
+  const scope = { hostname: 'example.com', pathPrefix: '/docs/' };
+  return parseConfig({
+    ...base,
+    resources: [
+      { ...overall, siteUrl: 'sc-domain:example.com', searchType: 'web' },
+      {
+        ...overall,
+        id: 'ai',
+        siteUrl: 'sc-domain:example.com',
+        searchType: 'web',
+        searchScope: 'generativeAi',
+        collectQueries: false,
+      },
+    ],
+    projects: [
+      {
+        id: 'project',
+        label: 'Proven project',
+        resources: [
+          { resource: 'source', scope, effectiveFrom: '2026-07-18' },
+          { resource: 'ai', scope, effectiveFrom: '2026-12-11' },
+        ],
+      },
+    ],
+  });
+}
+
+function extendAiHistory(config: ReturnType<typeof aiHistoryConfig>, from = '2026-07-18') {
+  return parseConfig({
+    ...config,
+    projects: config.projects.map((project) => ({
+      ...project,
+      resources: project.resources.map((binding) =>
+        binding.resource === 'ai' ? { ...binding, effectiveFrom: from } : binding,
+      ),
+    })),
+  });
+}
+
+test('AI history can inherit only the same property and project scope already proven by overall', async () => {
+  const previous = aiHistoryConfig();
+  const next = extendAiHistory(previous);
+  assertHistoricalMappings(previous, next, '2026-12-11');
+  assert.deepEqual(next.projects[0]!.resources[0], previous.projects[0]!.resources[0]);
+  const store = await database(previous);
+  try {
+    await store.register(next, new Date('2026-12-11T12:00:00Z'));
+  } finally {
+    store.driver.close?.();
+  }
+});
+
+test('AI history refuses unproven dates, different scopes, properties and search types', () => {
+  const previous = aiHistoryConfig();
+  const early = extendAiHistory(previous, '2026-07-17');
+  assert.throws(
+    () => assertHistoricalMappings(previous, early, '2026-12-11'),
+    /Historical mapping/,
+  );
+  const otherScope = extendAiHistory(previous);
+  otherScope.projects[0]!.resources[1]!.scope = { hostname: 'example.com', pathPrefix: '/other/' };
+  assert.throws(
+    () => assertHistoricalMappings(previous, otherScope, '2026-12-11'),
+    /Historical mapping/,
+  );
+  const otherProperty = extendAiHistory(previous);
+  const property = otherProperty.resources.find((resource) => resource.id === 'ai')!;
+  if (property.provider !== 'gsc') assert.fail();
+  property.siteUrl = 'https://example.com/';
+  assert.throws(
+    () => assertHistoricalMappings(previous, otherProperty, '2026-12-11'),
+    /Historical mapping/,
+  );
+  const otherType = extendAiHistory(previous);
+  const typed = otherType.resources.find((resource) => resource.id === 'ai')!;
+  if (typed.provider !== 'gsc') assert.fail();
+  typed.searchType = 'discover';
+  assert.throws(
+    () => assertHistoricalMappings(previous, otherType, '2026-12-11'),
+    /Historical mapping/,
+  );
+});
+
+test('AI history preserves gaps in the proven overall mapping and cannot remove attributed dates', () => {
+  const base = aiHistoryConfig();
+  const binding = base.projects[0]!.resources[0]!;
+  const gap = parseConfig({
+    ...base,
+    projects: [
+      {
+        ...base.projects[0],
+        resources: [
+          { ...binding, effectiveTo: '2026-08-01' },
+          { ...binding, effectiveFrom: '2026-09-01' },
+          base.projects[0]!.resources[1],
+        ],
+      },
+    ],
+  });
+  assert.throws(
+    () => assertHistoricalMappings(gap, extendAiHistory(gap), '2026-12-11'),
+    /Historical mapping/,
+  );
+  const attributed = extendAiHistory(base);
+  const shortened = extendAiHistory(attributed, '2026-08-01');
+  assert.throws(
+    () => assertHistoricalMappings(attributed, shortened, '2026-12-11'),
+    /Historical mapping/,
+  );
+});

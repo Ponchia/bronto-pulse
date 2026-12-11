@@ -797,6 +797,40 @@ export function configWarnings(c: Config): string[] {
   );
 }
 
+/** AI is an overlapping subset of the same property, never a new site attribution. */
+function provenOverallBindings(
+  previous: Config,
+  next: Config,
+  project: Config['projects'][number],
+  resourceId: string,
+): Binding[] {
+  const ai = previous.resources.find((r) => r.id === resourceId);
+  const updated = next.resources.find((r) => r.id === resourceId);
+  if (
+    ai?.provider !== 'gsc' ||
+    ai.searchScope !== 'generativeAi' ||
+    updated?.provider !== 'gsc' ||
+    updated.searchScope !== 'generativeAi' ||
+    updated.siteUrl !== ai.siteUrl ||
+    updated.searchType !== ai.searchType
+  )
+    return [];
+  const overall = new Set(
+    previous.resources
+      .filter(
+        (r) =>
+          r.provider === 'gsc' &&
+          r.searchScope !== 'generativeAi' &&
+          r.siteUrl === ai.siteUrl &&
+          r.searchType === ai.searchType,
+      )
+      .map((r) => r.id),
+  );
+  return project.resources
+    .filter((binding) => overall.has(binding.resource))
+    .map((binding) => ({ ...binding, resource: resourceId }));
+}
+
 /** Preserve historical project/source scopes when installing a new configuration. */
 export function assertHistoricalMappings(previous: Config, next: Config, changeDate: string): void {
   day(changeDate);
@@ -862,8 +896,9 @@ export function assertHistoricalMappings(previous: Config, next: Config, changeD
     for (const resourceId of new Set(project.resources.map((b) => b.resource))) {
       const before = project.resources.filter((b) => b.resource === resourceId),
         after = replacement.resources.filter((b) => b.resource === resourceId);
+      const proven = provenOverallBindings(previous, next, project, resourceId);
       const cuts = new Set(['0001-01-01']);
-      for (const b of [...before, ...after]) {
+      for (const b of [...before, ...after, ...proven]) {
         if (b.effectiveFrom && b.effectiveFrom < changeDate) cuts.add(b.effectiveFrom);
         if (b.effectiveTo && b.effectiveTo < changeDate) cuts.add(addDays(b.effectiveTo, 1));
       }
@@ -878,7 +913,16 @@ export function assertHistoricalMappings(previous: Config, next: Config, changeD
           .sort()
           .join('|');
       if (
-        [...cuts].some((date) => date < changeDate && active(before, date) !== active(after, date))
+        [...cuts].some((date) => {
+          if (date >= changeDate) return false;
+          const oldScope = active(before, date);
+          const nextScope = active(after, date);
+          if (oldScope === nextScope) return false;
+          // Only add previously unattributed AI dates whose exact project scope
+          // was already proven by the same property's overall source. Existing
+          // AI attribution, gaps and different properties remain immutable.
+          return oldScope !== '' || nextScope !== active(proven, date);
+        })
       )
         throw new PulseError(
           'CONFLICT',

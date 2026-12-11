@@ -101,6 +101,15 @@ Sources: [Search Analytics query](https://developers.google.com/webmaster-tools/
 
 ### Generative AI performance
 
+When adding AI reporting for an established property, its historical binding may
+inherit dates and the exact project scope already assigned to that same property's
+overall resource. The configuration guard permits only additive AI attribution
+backed by the previous overall property/search-type mapping; it preserves gaps and
+rejects different sites/scopes or changes to previously attributed AI dates. Record
+the AI integration's onboarding date separately in the website registration. This
+does not create observations: only dates and values actually returned by Google
+are collected, and overall/AI scopes remain separate and non-additive together.
+
 Set `searchScope: "generativeAi"` on a **separate GSC resource** using `searchType: "web"`
 (or `"discover"`). Keep the existing overall resource and its ID unchanged. Omitting
 `searchScope`, or setting `"overall"`, preserves the established source identity,
