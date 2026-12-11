@@ -798,22 +798,38 @@ export function configWarnings(c: Config): string[] {
   );
 }
 
-/** AI is an overlapping subset of the same property, never a new site attribution. */
+/** New search history may inherit only an already proven property/project scope. */
 function provenOverallBindings(
   previous: Config,
   next: Config,
   project: Config['projects'][number],
   resourceId: string,
 ): Binding[] {
-  const ai = previous.resources.find((r) => r.id === resourceId);
+  const source = previous.resources.find((r) => r.id === resourceId);
   const updated = next.resources.find((r) => r.id === resourceId);
+  if (source?.provider === 'bing') {
+    if (updated?.provider !== 'bing' || resourceIdentity(source) !== resourceIdentity(updated))
+      return [];
+    const site = new URL(source.siteUrl);
+    const sameProperty = (r: Resource): boolean => {
+      if (r.provider !== 'gsc' || r.searchScope === 'generativeAi' || r.searchType !== 'web')
+        return false;
+      if (r.siteUrl.startsWith('sc-domain:'))
+        return r.siteUrl.slice(10) === site.hostname && site.pathname === '/' && !site.port;
+      return new URL(r.siteUrl).href === site.href;
+    };
+    const proven = new Set(previous.resources.filter(sameProperty).map((r) => r.id));
+    return project.resources
+      .filter((binding) => proven.has(binding.resource))
+      .map((binding) => ({ ...binding, resource: resourceId }));
+  }
   if (
-    ai?.provider !== 'gsc' ||
-    ai.searchScope !== 'generativeAi' ||
+    source?.provider !== 'gsc' ||
+    source.searchScope !== 'generativeAi' ||
     updated?.provider !== 'gsc' ||
     updated.searchScope !== 'generativeAi' ||
-    updated.siteUrl !== ai.siteUrl ||
-    updated.searchType !== ai.searchType
+    updated.siteUrl !== source.siteUrl ||
+    updated.searchType !== source.searchType
   )
     return [];
   const overall = new Set(
@@ -822,8 +838,8 @@ function provenOverallBindings(
         (r) =>
           r.provider === 'gsc' &&
           r.searchScope !== 'generativeAi' &&
-          r.siteUrl === ai.siteUrl &&
-          r.searchType === ai.searchType,
+          r.siteUrl === source.siteUrl &&
+          r.searchType === source.searchType,
       )
       .map((r) => r.id),
   );
@@ -919,9 +935,9 @@ export function assertHistoricalMappings(previous: Config, next: Config, changeD
           const oldScope = active(before, date);
           const nextScope = active(after, date);
           if (oldScope === nextScope) return false;
-          // Only add previously unattributed AI dates whose exact project scope
-          // was already proven by the same property's overall source. Existing
-          // AI attribution, gaps and different properties remain immutable.
+          // Only add previously unattributed search dates whose exact project
+          // scope was proven by the same property's overall source. Existing
+          // attribution, gaps and different properties remain immutable.
           return oldScope !== '' || nextScope !== active(proven, date);
         })
       )

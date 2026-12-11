@@ -67,6 +67,17 @@ To change page attribution prospectively, close the old binding with
 Historical mappings must remain intact. A new Cloudflare collection hostname
 requires a new resource ID because it changes the upstream query, not just a label.
 
+A newly connected Google AI or Bing source can add previously unattributed dates
+only where the same project's established overall Google web binding already
+proves the property and exact page scope. Google AI must keep the same native
+property and search type. Bing must keep its exact property and source timezone;
+its URL prefix must match the proven Google URL prefix, or be the exact root
+HTTPS property of the same proven domain. A domain does not admit a different
+subdomain, subpath or nonstandard port. Existing attribution and gaps stay intact.
+Keep the onboarding date in the website register separate from this proven data
+scope. This rule does not create observations or imply that either provider has
+historical data; import only actual, bounded provider responses.
+
 Intentional resource overlap across projects requires `allowShared: true` on
 both bindings. That does not make their totals additive. Duplicate overlapping
 bindings inside the same project are rejected.
