@@ -34,7 +34,8 @@ const release = await read('.github/workflows/release.yml');
 for (const required of [
   'environment: npm-publish',
   'id-token: write',
-  'npm-cli.js" publish',
+  'publisher-cli.cjs" publish',
+  'source-publisher.mjs compatibility',
   '--provenance',
   '--tag beta',
   'sync-dist-tags.mjs --package @ponchia/pulse',
