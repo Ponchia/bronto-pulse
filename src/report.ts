@@ -211,7 +211,11 @@ function summarize(
     provider: resource.provider,
     metric,
     evidenceClass: metricEvidenceClass(metric),
-    label: definition.label,
+    label:
+      resource.provider === 'gsc'
+        ? definition.label +
+          (resource.searchScope === 'generativeAi' ? ' · Google AI' : ' · Google overall')
+        : definition.label,
     unit: definition.unit,
     aggregation: definition.aggregation,
     dimensions,

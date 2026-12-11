@@ -188,8 +188,15 @@ function cardValue(card) {
   return fmt(card.value ?? card.latestValue, card.unit);
 }
 function cardHint(card) {
-  if (card.value === null && card.latestValue !== null)
-    return 'Latest source bucket only · not a period total';
+  if (card.value === null && card.latestValue !== null) {
+    const bucket = card.latestPeriod;
+    const date = bucket
+      ? bucket.from === bucket.to
+        ? bucket.to
+        : `${bucket.from} to ${bucket.to}`
+      : 'date unavailable';
+    return `Latest source bucket ${date} · ${card.timezone} · not a period total`;
+  }
   if (card.aggregation === 'latest')
     return card.comparison.absoluteChange !== null
       ? `${card.comparison.absoluteChange >= 0 ? '+' : ''}${fmt(card.comparison.absoluteChange, card.unit)} net change · snapshot ${card.latestPeriod?.to ?? 'unknown'}`
