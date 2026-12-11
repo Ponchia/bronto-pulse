@@ -591,7 +591,7 @@ export function parseConfig(input: unknown): Config {
                   'Search property does not cover the declared website hostname.',
                 );
               const relevant = p.resources.filter((b) => b.resource === linked.id);
-              if (relevant.some((b) => b.scope?.hostname && b.scope.hostname !== website.hostname))
+              if (relevant.some((b) => b.scope?.hostname && b.scope?.hostname !== website.hostname))
                 throw new PulseError('CONFIG', 'Search binding and website hostname differ.');
               if (website.pathPrefix && url && !pathMatches(website.pathPrefix, url.pathname))
                 throw new PulseError('CONFIG', 'Search property does not cover the website path.');
@@ -601,7 +601,7 @@ export function parseConfig(input: unknown): Config {
                 relevant.some(
                   (b) =>
                     b.scope?.pathPrefix !== website.pathPrefix ||
-                    b.scope.hostname !== website.hostname,
+                    b.scope?.hostname !== website.hostname,
                 )
               )
                 throw new PulseError(
@@ -648,7 +648,7 @@ export function parseConfig(input: unknown): Config {
           throw new PulseError('CONFIG', 'Website sources must be bound to their parent project.');
         if (matching.some((b) => b.scope?.pathPrefix) && !website.pathPrefix)
           throw new PulseError('CONFIG', 'Whole-site authority cannot use a path-scoped source.');
-        if (matching.some((b) => b.scope?.hostname && b.scope.hostname !== website.hostname))
+        if (matching.some((b) => b.scope?.hostname && b.scope?.hostname !== website.hostname))
           throw new PulseError('CONFIG', 'Website source binding has a different hostname.');
         if (
           website.pathPrefix &&
