@@ -201,6 +201,7 @@ const resource = z.discriminatedUnion('provider', [
     timezone: analyticsZone,
     collectPages: z._default(z.boolean(), true),
     collectQueries: z._default(z.boolean(), false),
+    collectCrawlStats: z._default(z.boolean(), false),
   }),
   z.strictObject({
     ...common,

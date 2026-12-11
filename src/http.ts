@@ -100,7 +100,7 @@ export class HttpClient {
         !target.search &&
         !target.hash;
       const stats =
-        /^\/webmaster\/api\.svc\/json\/(?:GetRankAndTrafficStats|GetPageStats|GetQueryStats)$/.test(
+        /^\/webmaster\/api\.svc\/json\/(?:GetRankAndTrafficStats|GetPageStats|GetQueryStats|GetCrawlStats)$/.test(
           target.pathname,
         ) &&
         (init.method === undefined || init.method === 'GET') &&

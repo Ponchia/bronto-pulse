@@ -1,3 +1,4 @@
+import { BING_CRAWL_METRIC_KEYS } from './model.js';
 import type { MetricCard, ProjectReport } from './report.js';
 import { days } from './time.js';
 
@@ -22,7 +23,8 @@ export function metricEvidenceClass(metric: string): EvidenceClass {
   )
     return 'distribution';
   if (['github.stars', 'github.forks'].includes(metric)) return 'interest';
-  if (metric === 'github.open_issues') return 'maintenance';
+  if (metric === 'github.open_issues' || BING_CRAWL_METRIC_KEYS.includes(metric))
+    return 'maintenance';
   if (metric.startsWith('sense6.') || metric === 'matomo.events') return 'activity';
   if (metric.startsWith('cloudflare.') && metric.endsWith('_p75')) return 'performance';
   if (

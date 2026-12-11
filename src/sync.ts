@@ -316,7 +316,7 @@ export async function doctor(
         resource.provider === 'gsc'
           ? 4
           : resource.provider === 'bing'
-            ? group === 'totals'
+            ? group === 'totals' || group === 'crawl'
               ? 4
               : 9
             : 2;

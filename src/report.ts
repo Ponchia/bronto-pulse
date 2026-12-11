@@ -8,6 +8,7 @@ import { type Binding, type Config, type Resource, pathMatches } from './config.
 import { groups } from './collectors/index.js';
 import {
   METRICS,
+  BING_CRAWL_METRIC_KEYS,
   canonicalDimensions,
   type MetricDefinition,
   type StoredObservation,
@@ -106,8 +107,9 @@ function primaryGroups(r: Resource, b: Binding): string[] {
     case 'cloudflare':
       return b.scope ? ['pages'] : ['totals', 'performance', 'vitals'];
     case 'gsc':
-    case 'bing':
       return b.scope ? ['pages'] : ['totals'];
+    case 'bing':
+      return b.scope ? ['pages'] : ['totals', ...(r.collectCrawlStats ? ['crawl'] : [])];
     case 'matomo':
       return b.scope && (!r.pathPrefix || b.scope.pathPrefix !== r.pathPrefix)
         ? ['pages']
@@ -128,6 +130,7 @@ const groupMetrics: Record<string, string[]> = {
   'matomo:traffic': ['matomo.pageviews', 'matomo.visits', 'matomo.visitors_daily'],
   'matomo:pages': ['matomo.pageviews'],
   'bing:totals': ['bing.clicks', 'bing.impressions', 'bing.ctr'],
+  'bing:crawl': [...BING_CRAWL_METRIC_KEYS],
   'bing:pages': ['bing.clicks', 'bing.impressions', 'bing.ctr', 'bing.position'],
   'umami:traffic': ['umami.pageviews', 'umami.sessions_daily'],
   'cloudflare:totals': ['cloudflare.pageviews', 'cloudflare.visits'],

@@ -1,5 +1,11 @@
 import { invariant } from './errors.js';
-import { METRICS, type Observation, type Collected, observationKey } from './model.js';
+import {
+  METRICS,
+  BING_CRAWL_METRIC_KEYS,
+  type Observation,
+  type Collected,
+  observationKey,
+} from './model.js';
 import { day, range } from './time.js';
 export function object(value: unknown, where = 'response'): Record<string, unknown> {
   invariant(
@@ -75,7 +81,13 @@ function validAnalyticsTimeZone(zone: string): boolean {
 }
 export function validateCollected(c: Collected, provider: string, maxRows: number): void {
   range(c.range.from, c.range.to, 3660);
-  invariant(c.observations.length <= maxRows * 8, 'Observation budget exceeded.');
+  // One fixed Bing crawl row can expose fourteen declared numeric fields.
+  // Keep the existing bound for all other responses and reject unknown metrics below.
+  const metricsPerRow =
+    provider === 'bing' && c.observations.every((o) => BING_CRAWL_METRIC_KEYS.includes(o.metric))
+      ? BING_CRAWL_METRIC_KEYS.length
+      : 8;
+  invariant(c.observations.length <= maxRows * metricsPerRow, 'Observation budget exceeded.');
   invariant(
     ['complete', 'provider_limited', 'top_n'].includes(c.completeness),
     'Invalid collection coverage.',

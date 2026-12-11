@@ -47,6 +47,7 @@ interfaces. Its only statistics methods are:
 | totals  | GetRankAndTrafficStats | Available property traffic dates, refreshed daily |
 | pages   | GetPageStats           | Top page statistics, refreshed weekly             |
 | queries | GetQueryStats          | Opt-in top query statistics, refreshed weekly     |
+| crawl   | GetCrawlStats          | Opt-in native daily crawl/index observations      |
 
 Configure an exact verified HTTPS `siteUrl`, explicit IANA `timezone`, and a
 selected connection. Use `apiKeyEnv` for the documented API-key method or
@@ -79,6 +80,17 @@ different lag guidance.
 Bing traffic can include web, chat and other verticals. These endpoints do not
 provide a separate AI-answer citation count, visibility score or attributable
 human audience. Google search and generative-AI scopes remain separate resources.
+
+Set `collectCrawlStats: true` to opt into the `crawl` group. It reads only
+`GetCrawlStats` and keeps the available native dates within the requested range.
+The provider documents up to six months of daily history. Indexed pages and
+inbound links are inventory gauges: a report shows the latest returned inventory
+within its selected range, never a sum across dates. Other crawl/status counts
+remain source-day observations with no period sum because categories can persist
+between days. They are maintenance evidence, separate from search performance
+and visitor measurement. Missing optional fields are unavailable rather than zero;
+a malformed, duplicate or unbounded response fails without replacing good history.
+Whole-property crawl inventory is not attributed to a shared-host path binding.
 
 ## Matomo aggregate adapter
 
@@ -143,6 +155,8 @@ until a real deployment is qualified.
 - [Bing traffic statistics](https://learn.microsoft.com/en-us/dotnet/api/microsoft.bing.webmaster.api.interfaces.iwebmasterapi.getrankandtrafficstats?view=bing-webmaster-dotnet).
 - [Bing top page statistics](https://learn.microsoft.com/en-us/dotnet/api/microsoft.bing.webmaster.api.interfaces.iwebmasterapi.getpagestats?view=bing-webmaster-dotnet).
 - [Bing top query statistics](https://learn.microsoft.com/en-us/dotnet/api/microsoft.bing.webmaster.api.interfaces.iwebmasterapi.getquerystats?view=bing-webmaster-dotnet).
+- [Bing crawl statistics](https://learn.microsoft.com/en-us/dotnet/api/microsoft.bing.webmaster.api.interfaces.iwebmasterapi.getcrawlstats?view=bing-webmaster-dotnet).
+- [Bing crawl fields](https://learn.microsoft.com/en-us/dotnet/api/microsoft.bing.webmaster.api.interfaces.crawlstats?view=bing-webmaster-dotnet).
 - [Bing OAuth](https://learn.microsoft.com/en-us/bingwebmaster/oauth).
 - [Matomo Reporting API](https://developer.matomo.org/guides/reporting-api).
 - [Matomo API methods](https://developer.matomo.org/api-reference/reporting-api).

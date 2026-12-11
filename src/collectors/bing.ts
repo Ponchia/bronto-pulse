@@ -53,12 +53,14 @@ export async function collectBing(r: Bing, group: string, ctx: CollectContext): 
       totals: 'GetRankAndTrafficStats',
       pages: 'GetPageStats',
       queries: 'GetQueryStats',
+      crawl: 'GetCrawlStats',
     } as Record<string, string>
   )[group];
   if (
     !method ||
     (group === 'pages' && !r.collectPages) ||
-    (group === 'queries' && !r.collectQueries)
+    (group === 'queries' && !r.collectQueries) ||
+    (group === 'crawl' && !r.collectCrawlStats)
   )
     throw new PulseError('CONFIG', 'Unknown or disabled Bing collection group.');
   const connection = ctx.config.connections.find((c) => c.id === r.connection);
@@ -90,6 +92,7 @@ export async function collectBing(r: Bing, group: string, ctx: CollectContext): 
   const rows = array(response.d, 'Bing statistics');
   if (rows.length > ctx.config.settings.maxRows)
     throw new PulseError('ROW_LIMIT', 'Bing statistics exceed the configured row budget.');
+  if (group === 'crawl') return crawlStatistics(rows, r, ctx);
   const observations: Observation[] = [];
   const records = new Map<
     string,
@@ -182,5 +185,63 @@ export async function collectBing(r: Bing, group: string, ctx: CollectContext): 
       'API keys can cover all sites in their owning Bing account; Pulse permits only the explicitly configured read methods and site identities.',
     ],
     group === 'totals' ? 'provider_limited' : 'top_n',
+  );
+}
+
+/** Native crawl inventories and source-day counts are separate from search traffic. */
+function crawlStatistics(rows: unknown[], r: Bing, ctx: CollectContext): Collected {
+  const fields: Readonly<Record<string, string>> = {
+    CrawledPages: 'bing.crawled_pages',
+    CrawlErrors: 'bing.crawl_errors',
+    InIndex: 'bing.indexed_pages',
+    InLinks: 'bing.inbound_links',
+    Code2xx: 'bing.crawl_http_2xx',
+    Code301: 'bing.crawl_http_301',
+    Code302: 'bing.crawl_http_302',
+    Code4xx: 'bing.crawl_http_4xx',
+    Code5xx: 'bing.crawl_http_5xx',
+    AllOtherCodes: 'bing.crawl_other_codes',
+    BlockedByRobotsTxt: 'bing.crawl_robots_blocked',
+    ConnectionTimeout: 'bing.crawl_timeouts',
+    DnsFailures: 'bing.crawl_dns_failures',
+    ContainsMalware: 'bing.crawl_malware',
+  };
+  const seen = new Set<string>();
+  const observations: Observation[] = [];
+  for (const value of rows) {
+    const row = object(value);
+    const date = bingSourceDay(row.Date, r.timezone);
+    if (!contains(ctx.window, date)) continue;
+    invariant(!seen.has(date), 'Bing returned duplicate source-date crawl statistics.');
+    seen.add(date);
+    let present = 0;
+    for (const [field, metric] of Object.entries(fields)) {
+      if (row[field] === undefined || row[field] === null) continue;
+      const count = number(row[field], 'Bing crawl ' + field, true);
+      observations.push({
+        ...entry(
+          metric,
+          date,
+          count,
+          { aggregation: 'crawl' },
+          'provider_limited',
+          'bing-rest-native-crawl-daily-v1',
+        ),
+        timezone: r.timezone,
+      });
+      present++;
+    }
+    invariant(present > 0, 'Bing crawl row has no supported numeric observations.');
+  }
+  return collected(
+    ctx.window,
+    observations,
+    [
+      'Bing crawl statistics are provider-reported daily observations in ' + r.timezone + '.',
+      'Indexed pages and inbound links are dated inventories. Response categories and other counts can persist between dates; they are not added into period totals.',
+      'Crawled-page and error counts retain their native source day. No unique-URL, human-visit or search-click inference is made.',
+      'The API supplies its available history (documented up to six months), refreshed daily. Missing dates and absent fields stay unavailable, never zero.',
+    ],
+    'provider_limited',
   );
 }

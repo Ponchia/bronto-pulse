@@ -21,11 +21,17 @@ export function groups(r: Resource): string[] {
     case 'npm':
       return ['downloads'];
     case 'gsc':
+      return [
+        'totals',
+        ...(r.collectPages ? ['pages'] : []),
+        ...(r.collectQueries ? ['queries'] : []),
+      ];
     case 'bing':
       return [
         'totals',
         ...(r.collectPages ? ['pages'] : []),
         ...(r.collectQueries ? ['queries'] : []),
+        ...(r.collectCrawlStats ? ['crawl'] : []),
       ];
     case 'plausible':
     case 'umami':
