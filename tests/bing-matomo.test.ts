@@ -227,6 +227,60 @@ test('Matomo imports only native daily aggregates and leaves suppressed uniques 
   );
 });
 
+test('Matomo fixed flat summaries preserve explicit native zeros without inventing missing dates', async () => {
+  const config = matomo(),
+    resource = config.resources[0]!;
+  if (resource.provider !== 'matomo') assert.fail();
+  const context = ctx(config, async () => assert.fail('Matomo must not use generic fetch'));
+  context.bindings = {
+    selfHosted: {
+      settings: { FIXTURE_ADDRESS: '93.184.216.34' },
+      exchange: async (call) => {
+        if (call.read.variant !== 'matomo-selfhosted') assert.fail();
+        const wire = wireRequest(call.read);
+        assert.equal(new URLSearchParams(wire.body).get('flat'), '1');
+        const row =
+          call.read.method === 'VisitsSummary.get'
+            ? { nb_uniq_visitors: 0, nb_visits: 0 }
+            : { nb_pageviews: 0 };
+        return {
+          status: 200,
+          retryAfter: null,
+          body: new TextEncoder().encode(JSON.stringify([row])),
+        };
+      },
+    },
+  };
+  const result = await collectMatomo(resource, 'traffic', context);
+  validateCollected(result, 'matomo', 100);
+  assert.equal(result.observations.length, 6);
+  assert.ok(result.observations.every((observation) => observation.value === 0));
+  assert.deepEqual(
+    [...new Set(result.observations.map((observation) => observation.from))],
+    ['2026-10-12', '2026-10-13'],
+  );
+});
+
+test('Matomo summaries reject empty, multi-row and malformed flat responses', async () => {
+  const config = matomo(),
+    resource = config.resources[0]!;
+  if (resource.provider !== 'matomo') assert.fail();
+  for (const payload of [[], [{ nb_visits: 1 }, { nb_visits: 2 }], [null], ['invalid']]) {
+    const context = ctx(config, []);
+    context.bindings = {
+      selfHosted: {
+        settings: { FIXTURE_ADDRESS: '93.184.216.34' },
+        exchange: async () => ({
+          status: 200,
+          retryAfter: null,
+          body: new TextEncoder().encode(JSON.stringify(payload)),
+        }),
+      },
+    };
+    await assert.rejects(collectMatomo(resource, 'traffic', context), /Matomo daily summary/);
+  }
+});
+
 test('Matomo strips URL data, retains referrer hosts and ignores actions outside the exact allowlist', async () => {
   const config = matomo(),
     resource = config.resources[0]!;
