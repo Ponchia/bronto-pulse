@@ -185,11 +185,7 @@
   },
   "compatibility": {
     "purpose": "npm-11.21.1-publisher-tar-8",
-    "commands": [
-      "--version",
-      "pack",
-      "publish"
-    ],
+    "commands": ["--version", "pack", "publish"],
     "files": {
       "archive-compat.cjs": "ecc7c476ac3a42874fd3af33ffae3aba78aef84bf0216faf8d95c1763da5aae2",
       "archive-compat.test.cjs": "ab85b73d308c7cb1aa9c5769201529c26e837a89a2a461a0f6c35e3d2c8604bb",
