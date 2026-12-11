@@ -65,8 +65,8 @@ jobs:
       - run: npm run test:browser:evidence
 
   # npm releases publish only through the source-locked publisher. Every change
-  # proves it still prepares and passes its audit, so a new advisory fails here
-  # before a release tag. Read-only: no package source, install or credentials.
+  # proves its complete audit and real archive compatibility, so failures surface here
+  # before a release tag. Read-only: a synthetic pack/dry-run only; no product source or credentials.
   publisher:
     name: Source-locked npm publisher audit
     runs-on: ubuntu-24.04
@@ -86,10 +86,11 @@ jobs:
         with:
           node-version: '24.15.0'
           package-manager-cache: false
-      - name: Prepare and audit the source-locked publisher
+      - name: Prepare, audit and exercise the source-locked publisher
         env:
           npm_config_cache: ${{ runner.temp }}/publisher-audit-cache
         run: |
           set -euo pipefail
           node scripts/source-publisher.mjs prepare "$RUNNER_TEMP/pulse-publisher"
           node scripts/source-publisher.mjs audit "$RUNNER_TEMP/pulse-publisher" "$RUNNER_TEMP/publisher-audit.json"
+          node scripts/source-publisher.mjs compatibility "$RUNNER_TEMP/pulse-publisher" "$RUNNER_TEMP/publisher-compatibility.tap"

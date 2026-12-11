@@ -126,18 +126,37 @@ A tag `v<version>-beta.<n>` on reviewed main, matching `package.json`, starts
 5. `sync-dist-tags` runs in the `npm-publish` environment after its own
    approval and applies the [dist-tag policy](#dist-tags). It never publishes.
 
-The publisher is the one Bronto UI, Annotations, Layout and Visual Models use:
-the unchanged npm 11.21.1 source pinned in `tooling/publisher/source.json`, its
-dependencies from `tooling/publisher/package-lock.json` (with pinned `undici`
-and `ip-address` fixes, plus reviewed `glob` 14.0.2 and `minimatch` 11.0.1
-security replacements for unchanged upstream direct dependencies), and a
-complete audit. `source.json` binds each major replacement to its original
-source range, patched exact version and GHSA. Complete installed-graph and
-source-file integrity checks remain mandatory. Registry npm 11.21.1 and 12.2.1 bundle
-Undici 6.29.0 with a high-severity advisory
-([Bronto UI issue 234](https://github.com/Ponchia/bronto-ui/issues/234)), so the
-runner's npm never publishes. `npm run publisher:readiness` runs the same
-preparation locally and packs this package with it.
+Pulse's publisher preserves the unchanged npm 11.21.1 source, including its
+original identity and every file hash, pinned in `tooling/publisher/source.json`.
+Its separately locked dependencies use `undici` 6.29.1, `ip-address` 10.7.4,
+`glob` 14.0.9, `minimatch` 11.0.12 and `tar` 8.1.7. Each reviewed direct major
+replacement records the original source range, exact version and GHSA. All
+installed packages and the original npm source node remain in the full audit;
+no advisory, bundled dependency or failing gate is omitted. The tar replacement
+addresses [GHSA-mhqm-9wj8-w7r4](https://github.com/advisories/GHSA-mhqm-9wj8-w7r4).
+
+Tar 8 uses different stream APIs. A separately hash-pinned `publisher-cli.cjs`
+entry point beside the upstream source adapts only the pinned npm/pacote archive
+calls: bounded creation, synchronous listing and validated extraction. It admits
+`--version`, packing the current directory and publishing one local `.tgz`, with
+scripts disabled and explicit public beta registry options. It does not claim
+compatibility for installation, execution, workspaces or arbitrary tar APIs.
+The original audited CLI remains the entry point for account login and the
+existing dist-tag workflow; neither operation loads the archive adapter.
+
+Every CI publisher job audits the complete graph, then exercises the real CLI
+against synthetic files: actual packing, exact archive integrity and file/mode
+checks, and credential-free offline publish dry-run. Malformed, truncated,
+duplicate, linked, oversized and escaping entries must fail before extraction
+writes. Extraction accepts only package-rooted regular files/directories, with
+32 MiB compressed, 128 MiB expanded and 10,000-entry limits. The release publish
+job repeats the audit and compatibility gate before using its checked artifact.
+
+`npm run publisher:readiness` performs the same preparation, audit and runtime
+compatibility checks, then dry-runs packing this package. It retains evidence
+and removes the candidate runtime. Passing this proves the bounded local archive
+path; it does not prove registry publication, OIDC or provenance. The protected
+release workflow and its approvals remain required.
 
 Before a release: update `package.json`, the lockfile and the changelog together,
 review the exact package contents, and keep live-account validation (issue #1)
@@ -238,13 +257,15 @@ sha256sum "$TARBALL"
 PUBLISHER="$(mktemp -d)"
 node scripts/source-publisher.mjs prepare "$PUBLISHER/npm"
 node scripts/source-publisher.mjs audit "$PUBLISHER/npm" "$PUBLISHER/audit.json"
-NPM_CLI="$PUBLISHER/npm/source/bin/npm-cli.js"
+node scripts/source-publisher.mjs compatibility "$PUBLISHER/npm" "$PUBLISHER/compatibility.tap"
+NPM_CLI="$PUBLISHER/npm/publisher-cli.cjs"
+NPM_ACCOUNT_CLI="$PUBLISHER/npm/source/bin/npm-cli.js"
 export npm_config_userconfig="$PUBLISHER/npmrc"
-node "$NPM_CLI" login --auth-type=web --registry=https://registry.npmjs.org
-node "$NPM_CLI" whoami --registry=https://registry.npmjs.org
+node "$NPM_ACCOUNT_CLI" login --auth-type=web --registry=https://registry.npmjs.org
+node "$NPM_ACCOUNT_CLI" whoami --registry=https://registry.npmjs.org
 node "$NPM_CLI" publish "$TARBALL" --ignore-scripts --access public --tag beta \
-  --provenance=false --registry=https://registry.npmjs.org
-node "$NPM_CLI" logout --registry=https://registry.npmjs.org
+  --provenance=false --registry https://registry.npmjs.org
+node "$NPM_ACCOUNT_CLI" logout --registry=https://registry.npmjs.org
 rm -rf "$PUBLISHER"
 ```
 
