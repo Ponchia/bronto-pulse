@@ -148,7 +148,8 @@ jobs:
           set -euo pipefail
           node publisher/scripts/source-publisher.mjs prepare "$RUNNER_TEMP/pulse-publisher"
           node publisher/scripts/source-publisher.mjs audit "$RUNNER_TEMP/pulse-publisher" "$RUNNER_TEMP/publisher-audit.json"
-          version="$(node "$RUNNER_TEMP/pulse-publisher/source/bin/npm-cli.js" --version)"
+          node publisher/scripts/source-publisher.mjs compatibility "$RUNNER_TEMP/pulse-publisher" "$RUNNER_TEMP/publisher-compatibility.tap"
+          version="$(node "$RUNNER_TEMP/pulse-publisher/publisher-cli.cjs" --version)"
           echo "Source-locked npm $version"
           node -e 'const v=process.argv[1].split(".").map(Number);if(v[0]<11||(v[0]===11&&(v[1]<5||(v[1]===5&&v[2]<1))))process.exit(1)' "$version"
       - name: Download the checked archive
@@ -184,7 +185,7 @@ jobs:
           cd "$RUNNER_TEMP/checked-package"
           # No package source, dependencies or lifecycle scripts in the OIDC job.
           # Trusted publisher: Ponchia/bronto-pulse, release.yml, npm-publish.
-          node "$RUNNER_TEMP/pulse-publisher/source/bin/npm-cli.js" publish "./$TARBALL" --ignore-scripts --provenance --access public --tag beta --registry https://registry.npmjs.org
+          node "$RUNNER_TEMP/pulse-publisher/publisher-cli.cjs" publish "./$TARBALL" --ignore-scripts --provenance --access public --tag beta --registry https://registry.npmjs.org
           echo 'npm accepted publication. The read-only registry job must still pass; never publish again to recover it.' >> "$GITHUB_STEP_SUMMARY"
 
   # No publishing authority here. Rerun this job alone after propagation errors.

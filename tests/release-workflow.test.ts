@@ -50,6 +50,7 @@ test('every CI run audits the publisher read-only, before any release reaches OI
   assert.deepEqual(sparse(audit), [publisherFiles]);
   assert.match(audit, /source-publisher\.mjs prepare "\$RUNNER_TEMP\/pulse-publisher"/);
   assert.match(audit, /source-publisher\.mjs audit "\$RUNNER_TEMP\/pulse-publisher"/);
+  assert.match(audit, /source-publisher\.mjs compatibility "\$RUNNER_TEMP\/pulse-publisher"/);
 });
 
 test('only the audited source-locked publisher reaches OIDC, never the runner npm', () => {
@@ -64,10 +65,16 @@ test('only the audited source-locked publisher reaches OIDC, never the runner np
     'The OIDC job checks out publisher tooling only',
   );
   assert.equal(publish.match(/actions\/checkout@/g)?.length, 1);
-  assert.ok(publish.indexOf('source-publisher.mjs audit') < publish.indexOf('npm-cli.js" publish'));
+  assert.ok(
+    publish.indexOf('source-publisher.mjs compatibility') <
+      publish.indexOf('publisher-cli.cjs" publish'),
+  );
+  assert.ok(
+    publish.indexOf('source-publisher.mjs audit') < publish.indexOf('publisher-cli.cjs" publish'),
+  );
   assert.match(
     publish,
-    /node "\$RUNNER_TEMP\/pulse-publisher\/source\/bin\/npm-cli\.js" publish "\.\/\$TARBALL" --ignore-scripts --provenance --access public --tag beta/,
+    /node "\$RUNNER_TEMP\/pulse-publisher\/publisher-cli\.cjs" publish "\.\/\$TARBALL" --ignore-scripts --provenance --access public --tag beta/,
   );
   assert.doesNotMatch(
     publish,
