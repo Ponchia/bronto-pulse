@@ -10,6 +10,7 @@ export interface ConnectorManifest {
     | 'none'
     | 'read-only-token'
     | 'read-only-oauth-or-token'
+    | 'api-key-or-oauth-read-methods'
     | 'selected-d1-or-token';
   readonly endpoints: readonly string[];
   readonly supportedRuntimes: readonly ('node' | 'worker')[];
@@ -25,7 +26,7 @@ export interface ConnectorManifest {
    * has been proven; no real installation has been exercised yet.
    */
   readonly selfHosted?: {
-    readonly variant: 'plausible-ce' | 'umami-selfhosted';
+    readonly variant: 'plausible-ce' | 'umami-selfhosted' | 'matomo-selfhosted';
     readonly read: string;
     readonly supportedRuntimes: readonly 'node'[];
     readonly destination: 'operator-hostname-with-pinned-address';
@@ -104,6 +105,43 @@ export const CONNECTOR_CATALOG: Readonly<Record<Provider, ConnectorManifest>> = 
     history: 'bounded-daily',
     defaultTimeZone: 'America/Los_Angeles',
     providerOrigin: 'fixed',
+  },
+  bing: {
+    id: 'bing',
+    category: 'search',
+    authentication: 'api-key-or-oauth-read-methods',
+    endpoints: ['https://ssl.bing.com', 'https://www.bing.com'],
+    supportedRuntimes: ['node', 'worker'],
+    groups: ['totals', 'pages', 'queries'],
+    metrics: ['bing.clicks', 'bing.impressions', 'bing.ctr', 'bing.position'],
+    history: 'bounded-daily',
+    defaultTimeZone: 'site',
+    providerOrigin: 'fixed',
+  },
+  matomo: {
+    id: 'matomo',
+    category: 'website',
+    authentication: 'read-only-token',
+    endpoints: [],
+    supportedRuntimes: ['node'],
+    groups: ['traffic', 'pages', 'referrers', 'events'],
+    metrics: [
+      'matomo.pageviews',
+      'matomo.visits',
+      'matomo.visitors_daily',
+      'matomo.referrer_visits',
+      'matomo.events',
+    ],
+    history: 'bounded-daily',
+    defaultTimeZone: 'site',
+    providerOrigin: 'binding',
+    selfHosted: {
+      variant: 'matomo-selfhosted',
+      read: 'POST /index.php (five fixed aggregate report methods)',
+      supportedRuntimes: ['node'],
+      destination: 'operator-hostname-with-pinned-address',
+      maturity: 'synthetic-tested-account-unverified',
+    },
   },
   sense6: {
     id: 'sense6',

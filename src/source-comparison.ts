@@ -7,6 +7,7 @@ const PAGEVIEW_METRICS = new Set([
   'cloudflare.pageviews',
   'plausible.pageviews',
   'umami.pageviews',
+  'matomo.pageviews',
 ]);
 
 export interface WebsiteSourceComparison {

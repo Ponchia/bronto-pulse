@@ -32,7 +32,9 @@
               "cloudflare",
               "gsc",
               "plausible",
-              "umami"
+              "umami",
+              "matomo",
+              "bing"
             ]
           },
           "selfHosted": {
@@ -66,6 +68,10 @@
             "additionalProperties": false
           },
           "tokenEnv": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]{0,127}$"
+          },
+          "apiKeyEnv": {
             "type": "string",
             "pattern": "^[A-Z][A-Z0-9_]{0,127}$"
           },
@@ -720,6 +726,214 @@
               },
               "provider": {
                 "type": "string",
+                "const": "matomo"
+              },
+              "pathPrefix": {
+                "type": "string",
+                "maxLength": 500,
+                "pattern": "^\\/(?!\\/)[^?#]*$"
+              },
+              "siteId": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "hostname": {
+                "type": "string",
+                "maxLength": 253,
+                "pattern": "^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$"
+              },
+              "timezone": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "instance": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+              },
+              "groups": {
+                "default": [
+                  "traffic",
+                  "pages"
+                ],
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "traffic",
+                    "pages",
+                    "referrers",
+                    "events"
+                  ]
+                }
+              },
+              "eventNames": {
+                "default": [],
+                "maxItems": 32,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                }
+              },
+              "pagePaths": {
+                "default": [],
+                "maxItems": 2000,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 500,
+                  "pattern": "^\\/(?!\\/)[^?#]*$"
+                }
+              }
+            },
+            "required": [
+              "id",
+              "enabled",
+              "provider",
+              "siteId",
+              "hostname",
+              "timezone",
+              "instance",
+              "groups",
+              "eventNames",
+              "pagePaths"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "connection": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+              },
+              "enabled": {
+                "default": true,
+                "type": "boolean"
+              },
+              "refreshHours": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 720
+              },
+              "refreshHoursByGroup": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+                },
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 720
+                }
+              },
+              "lookbackDaysByGroup": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+                },
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 366
+                }
+              },
+              "provider": {
+                "type": "string",
+                "const": "bing"
+              },
+              "siteUrl": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "timezone": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "collectPages": {
+                "default": true,
+                "type": "boolean"
+              },
+              "collectQueries": {
+                "default": false,
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "enabled",
+              "provider",
+              "siteUrl",
+              "timezone",
+              "collectPages",
+              "collectQueries"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "connection": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+              },
+              "enabled": {
+                "default": true,
+                "type": "boolean"
+              },
+              "refreshHours": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 720
+              },
+              "refreshHoursByGroup": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+                },
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 720
+                }
+              },
+              "lookbackDaysByGroup": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+                },
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 366
+                }
+              },
+              "provider": {
+                "type": "string",
                 "const": "sense6"
               },
               "accountId": {
@@ -785,7 +999,6 @@
             "maxLength": 500
           },
           "resources": {
-            "minItems": 1,
             "maxItems": 50,
             "type": "array",
             "items": {
@@ -843,14 +1056,237 @@
                   "maxLength": 253,
                   "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
                 },
+                "pathPrefix": {
+                  "type": "string",
+                  "maxLength": 500,
+                  "pattern": "^\\/[^?#]*$"
+                },
                 "sources": {
-                  "minItems": 1,
+                  "default": [],
                   "maxItems": 12,
                   "type": "array",
                   "items": {
                     "type": "string",
                     "pattern": "^[a-z][a-z0-9_-]{0,63}$"
                   }
+                },
+                "registration": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "publication": {
+                      "type": "string",
+                      "enum": [
+                        "public",
+                        "draft",
+                        "redirect",
+                        "retired"
+                      ]
+                    },
+                    "effectiveFrom": {
+                      "type": "string"
+                    },
+                    "indexing": {
+                      "type": "string",
+                      "enum": [
+                        "intended",
+                        "excluded",
+                        "redirect"
+                      ]
+                    },
+                    "owner": {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "pending",
+                            "confirmed"
+                          ]
+                        },
+                        "label": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "country": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{2}$"
+                        }
+                      },
+                      "required": [
+                        "status"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "controller": {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "pending",
+                            "confirmed"
+                          ]
+                        },
+                        "label": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "country": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{2}$"
+                        }
+                      },
+                      "required": [
+                        "status"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "repository": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$"
+                    },
+                    "languages": {
+                      "maxItems": 24,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z]{2}(?:-[A-Z]{2})?$"
+                      }
+                    },
+                    "google": {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "pending",
+                            "connected",
+                            "blocked",
+                            "excluded"
+                          ]
+                        },
+                        "resource": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+                        },
+                        "note": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 500
+                        },
+                        "checkedAt": {
+                          "type": "string"
+                        },
+                        "property": {
+                          "type": "string",
+                          "maxLength": 500
+                        }
+                      },
+                      "required": [
+                        "status"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "bing": {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "pending",
+                            "connected",
+                            "blocked",
+                            "excluded"
+                          ]
+                        },
+                        "resource": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+                        },
+                        "note": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 500
+                        },
+                        "checkedAt": {
+                          "type": "string"
+                        },
+                        "property": {
+                          "type": "string",
+                          "maxLength": 500
+                        }
+                      },
+                      "required": [
+                        "status"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "audience": {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "pending",
+                            "connected",
+                            "blocked",
+                            "excluded"
+                          ]
+                        },
+                        "resource": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+                        },
+                        "note": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 500
+                        },
+                        "checkedAt": {
+                          "type": "string"
+                        },
+                        "property": {
+                          "type": "string",
+                          "maxLength": 500
+                        }
+                      },
+                      "required": [
+                        "status"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "excludedRegions": {
+                      "maxItems": 100,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{2,3}$"
+                      }
+                    },
+                    "redirectTo": {
+                      "type": "string",
+                      "maxLength": 500
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "publication",
+                    "effectiveFrom",
+                    "indexing",
+                    "owner",
+                    "controller",
+                    "google",
+                    "bing",
+                    "audience"
+                  ],
+                  "additionalProperties": false
                 },
                 "pageviewsAuthority": {
                   "minItems": 1,

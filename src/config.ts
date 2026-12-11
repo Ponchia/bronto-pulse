@@ -40,9 +40,10 @@ const selfHosted = z.strictObject({
 });
 const connection = z.strictObject({
   id,
-  provider: z.enum(['github', 'cloudflare', 'gsc', 'plausible', 'umami']),
+  provider: z.enum(['github', 'cloudflare', 'gsc', 'plausible', 'umami', 'matomo', 'bing']),
   selfHosted: z.optional(selfHosted),
   tokenEnv: z.optional(envName),
+  apiKeyEnv: z.optional(envName),
   clientIdEnv: z.optional(envName),
   clientSecretEnv: z.optional(envName),
   refreshTokenEnv: z.optional(envName),
@@ -83,6 +84,17 @@ const analyticsZone = z.string().check(
       return false;
     }
   }, 'Invalid IANA timezone'),
+);
+const publicSiteUrl = z.string().check(
+  z.maxLength(500),
+  z.refine((value) => {
+    try {
+      const u = new URL(value);
+      return u.protocol === 'https:' && !u.username && !u.password && !u.search && !u.hash;
+    } catch {
+      return false;
+    }
+  }),
 );
 const resource = z.discriminatedUnion('provider', [
   z.strictObject({
@@ -161,6 +173,37 @@ const resource = z.discriminatedUnion('provider', [
   }),
   z.strictObject({
     ...common,
+    provider: z.literal('matomo'),
+    pathPrefix: z.optional(z.string().check(z.maxLength(500), z.regex(/^\/(?!\/)[^?#]*$/))),
+    siteId: z.int().check(z.gt(0)),
+    hostname: siteDomain,
+    timezone: analyticsZone,
+    instance: id,
+    groups: z._default(
+      z.array(z.enum(['traffic', 'pages', 'referrers', 'events'])).check(z.minLength(1)),
+      ['traffic', 'pages'],
+    ),
+    eventNames: z._default(
+      z.array(z.string().check(z.regex(/^[a-z][a-z0-9_]{0,63}$/))).check(z.maxLength(32)),
+      [],
+    ),
+    pagePaths: z._default(
+      z
+        .array(z.string().check(z.maxLength(500), z.regex(/^\/(?!\/)[^?#]*$/)))
+        .check(z.maxLength(2000)),
+      [],
+    ),
+  }),
+  z.strictObject({
+    ...common,
+    provider: z.literal('bing'),
+    siteUrl: publicSiteUrl,
+    timezone: analyticsZone,
+    collectPages: z._default(z.boolean(), true),
+    collectQueries: z._default(z.boolean(), false),
+  }),
+  z.strictObject({
+    ...common,
     provider: z.literal('sense6'),
     accountId: hash,
     databaseId: z.uuid(),
@@ -186,10 +229,43 @@ const websiteHost = z
     z.maxLength(253),
     z.regex(/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/),
   );
+const connectionDeclaration = z.strictObject({
+  status: z.enum(['pending', 'connected', 'blocked', 'excluded']),
+  resource: z.optional(id),
+  note: z.optional(z.string().check(z.minLength(1), z.maxLength(500))),
+  checkedAt: z.optional(date),
+  property: z.optional(z.string().check(z.maxLength(500))),
+});
+const partyDeclaration = z.strictObject({
+  status: z.enum(['pending', 'confirmed']),
+  label: z.optional(z.string().check(z.minLength(1), z.maxLength(160))),
+  country: z.optional(z.string().check(z.regex(/^[A-Z]{2}$/))),
+});
+const websiteRegistration = z.strictObject({
+  label: z.string().check(z.minLength(1), z.maxLength(120)),
+  publication: z.enum(['public', 'draft', 'redirect', 'retired']),
+  effectiveFrom: date,
+  indexing: z.enum(['intended', 'excluded', 'redirect']),
+  owner: partyDeclaration,
+  controller: partyDeclaration,
+  repository: z.optional(z.string().check(z.regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/))),
+  languages: z.optional(
+    z.array(z.string().check(z.regex(/^[a-z]{2}(?:-[A-Z]{2})?$/))).check(z.maxLength(24)),
+  ),
+  google: connectionDeclaration,
+  bing: connectionDeclaration,
+  audience: connectionDeclaration,
+  excludedRegions: z.optional(
+    z.array(z.string().check(z.regex(/^[A-Z]{2,3}$/))).check(z.maxLength(100)),
+  ),
+  redirectTo: z.optional(publicSiteUrl),
+});
 const websitePolicy = z.strictObject({
   id,
   hostname: websiteHost,
-  sources: z.array(id).check(z.minLength(1), z.maxLength(12)),
+  pathPrefix: z.optional(z.string().check(z.maxLength(500), z.regex(/^\/[^?#]*$/))),
+  sources: z._default(z.array(id).check(z.maxLength(12)), []),
+  registration: z.optional(websiteRegistration),
   pageviewsAuthority: z.optional(
     z
       .array(
@@ -213,7 +289,7 @@ export const configSchema = z.strictObject({
         id,
         label: z.string().check(z.minLength(1), z.maxLength(120)),
         description: z._default(z.string().check(z.maxLength(500)), ''),
-        resources: z.array(binding).check(z.minLength(1), z.maxLength(50)),
+        resources: z.array(binding).check(z.maxLength(50)),
         websites: z.optional(z.array(websitePolicy).check(z.maxLength(24))),
       }),
     )
@@ -269,18 +345,27 @@ export function parseConfig(input: unknown): Config {
     );
   const c = result.data;
   for (const conn of c.connections) {
-    if (['plausible', 'umami'].includes(conn.provider) && !conn.tokenEnv)
+    if (['plausible', 'umami', 'matomo'].includes(conn.provider) && !conn.tokenEnv)
       throw new PulseError(
         'AUTH',
         'Website provider credentials require a token environment variable.',
       );
+    if (conn.apiKeyEnv && conn.provider !== 'bing')
+      throw new PulseError('CONFIG', 'API-key authentication is only supported for Bing.');
+    if (
+      conn.apiKeyEnv &&
+      (conn.tokenEnv || conn.clientIdEnv || conn.clientSecretEnv || conn.refreshTokenEnv)
+    )
+      throw new PulseError('CONFIG', 'Choose one Bing API-key or OAuth authentication method.');
+    if (conn.provider === 'matomo' && !conn.selfHosted)
+      throw new PulseError('CONFIG', 'Matomo requires an explicitly pinned instance.');
     if (conn.serviceAccountJsonEnv && conn.provider !== 'gsc')
       throw new PulseError('CONFIG', 'Service-account JSON authentication requires GSC.');
     if (conn.selfHosted) {
-      if (!['plausible', 'umami'].includes(conn.provider))
+      if (!['plausible', 'umami', 'matomo'].includes(conn.provider))
         throw new PulseError(
           'CONFIG',
-          'Only Plausible and Umami connections may declare a self-hosted instance.',
+          'Only audience-provider connections may declare a self-hosted instance.',
         );
       if (!isInstanceHostname(conn.selfHosted.hostname) || !isInstancePort(conn.selfHosted.port))
         throw new PulseError(
@@ -331,7 +416,7 @@ export function parseConfig(input: unknown): Config {
     }
     if (r.provider === 'npm' && r.connection)
       throw new PulseError('CONFIG', 'npm downloads must not receive private credentials.');
-    if (['plausible', 'umami'].includes(r.provider) && !r.connection)
+    if (['plausible', 'umami', 'matomo', 'bing'].includes(r.provider) && !r.connection)
       throw new PulseError(
         'AUTH',
         'Website analytics sources require a selected token connection.',
@@ -346,7 +431,7 @@ export function parseConfig(input: unknown): Config {
       // The site names its instance and the connection names its own. Both
       // must agree, so repointing either one alone is a configuration error.
       if (
-        (r.provider === 'plausible' || r.provider === 'umami') &&
+        (r.provider === 'plausible' || r.provider === 'umami' || r.provider === 'matomo') &&
         r.instance !== conn.selfHosted?.instance
       )
         throw new PulseError(
@@ -361,6 +446,33 @@ export function parseConfig(input: unknown): Config {
       throw new PulseError(
         'CONFIG',
         'Reconciliation horizons must name collected Search Console groups.',
+      );
+    if (
+      r.provider === 'matomo' &&
+      (new Set(r.eventNames).size !== r.eventNames.length ||
+        (r.groups.includes('events') && !r.eventNames.length))
+    )
+      throw new PulseError(
+        'CONFIG',
+        'Matomo event reporting requires a distinct explicit event-name allowlist.',
+      );
+    if (
+      r.provider === 'matomo' &&
+      r.pathPrefix &&
+      r.pagePaths.some((path) => !pathMatches(path, r.pathPrefix!))
+    )
+      throw new PulseError(
+        'CONFIG',
+        'Matomo public paths must remain inside the declared site path boundary.',
+      );
+    if (
+      r.provider === 'matomo' &&
+      (new Set(r.pagePaths).size !== r.pagePaths.length ||
+        (r.groups.includes('pages') && !r.pagePaths.length))
+    )
+      throw new PulseError(
+        'CONFIG',
+        'Matomo page reports require a distinct public-page path allowlist.',
       );
     if ('groups' in r && new Set(r.groups).size !== r.groups.length)
       throw new PulseError('CONFIG', 'Duplicate collection group.');
@@ -384,17 +496,143 @@ export function parseConfig(input: unknown): Config {
   }
   const bindings: { project: string; b: Binding }[] = [];
   for (const p of c.projects) {
+    if (!p.resources.length && !p.websites?.length)
+      throw new PulseError('CONFIG', 'A project requires a source or a registered website.');
     const siteIds = new Set<string>();
     const siteHostnames = new Set<string>();
     const assignedSources = new Set<string>();
     for (const website of p.websites ?? []) {
-      if (siteIds.has(website.id) || siteHostnames.has(website.hostname))
+      if (
+        siteIds.has(website.id) ||
+        siteHostnames.has(website.hostname + (website.pathPrefix ?? ''))
+      )
         throw new PulseError(
           'CONFIG',
           'Website IDs and hostnames must be distinct within each project.',
         );
       siteIds.add(website.id);
-      siteHostnames.add(website.hostname);
+      siteHostnames.add(website.hostname + (website.pathPrefix ?? ''));
+      if (!website.sources.length && !website.registration)
+        throw new PulseError(
+          'CONFIG',
+          'An uninstrumented website requires an explicit registration.',
+        );
+      if (website.pathPrefix && website.pageviewsAuthority?.length)
+        throw new PulseError(
+          'CONFIG',
+          'A path-scoped website cannot declare whole-site authority.',
+        );
+      if (website.registration) {
+        const registration = website.registration;
+        for (const party of [registration.owner, registration.controller])
+          if (party.status === 'confirmed' && !party.label)
+            throw new PulseError(
+              'CONFIG',
+              'Confirmed website responsibility requires a named party.',
+            );
+        if (registration.publication === 'redirect' && !registration.redirectTo)
+          throw new PulseError('CONFIG', 'A redirect registration requires its target URL.');
+        for (const [provider, declaration] of [
+          ['gsc', registration.google],
+          ['bing', registration.bing],
+        ] as const) {
+          if (declaration.property) {
+            const property = declaration.property;
+            const domain =
+              provider === 'gsc' && property.startsWith('sc-domain:')
+                ? property.slice(10)
+                : undefined;
+            try {
+              if (domain) {
+                if (website.hostname !== domain && !website.hostname.endsWith('.' + domain))
+                  throw new Error();
+              } else {
+                const url = new URL(property);
+                if (
+                  url.protocol !== 'https:' ||
+                  url.username ||
+                  url.password ||
+                  url.search ||
+                  url.hash ||
+                  url.hostname !== website.hostname ||
+                  (website.pathPrefix && !pathMatches(website.pathPrefix, url.pathname))
+                )
+                  throw new Error();
+              }
+            } catch {
+              throw new PulseError(
+                'CONFIG',
+                'Declared search property must cover its website without URL credentials or query data.',
+              );
+            }
+          }
+          if (declaration.status === 'connected' && !declaration.resource)
+            throw new PulseError(
+              'CONFIG',
+              'A connected search declaration requires its bound resource.',
+            );
+          if (declaration.resource) {
+            const linked = c.resources.find((r) => r.id === declaration.resource);
+            if (
+              !linked ||
+              linked.provider !== provider ||
+              !p.resources.some((b) => b.resource === linked.id)
+            )
+              throw new PulseError(
+                'CONFIG',
+                'Search declarations must name a matching project-bound source.',
+              );
+            if (linked.provider === 'gsc' || linked.provider === 'bing') {
+              if (declaration.property && declaration.property !== linked.siteUrl)
+                throw new PulseError(
+                  'CONFIG',
+                  'Search declaration and resource property identities disagree.',
+                );
+              const domain = linked.siteUrl.startsWith('sc-domain:')
+                ? linked.siteUrl.slice(10)
+                : undefined;
+              const url = domain ? undefined : new URL(linked.siteUrl);
+              const host = domain ?? url!.hostname;
+              if (website.hostname !== host && !(domain && website.hostname.endsWith('.' + domain)))
+                throw new PulseError(
+                  'CONFIG',
+                  'Search property does not cover the declared website hostname.',
+                );
+              const relevant = p.resources.filter((b) => b.resource === linked.id);
+              if (relevant.some((b) => b.scope?.hostname && b.scope?.hostname !== website.hostname))
+                throw new PulseError('CONFIG', 'Search binding and website hostname differ.');
+              if (website.pathPrefix && url && !pathMatches(website.pathPrefix, url.pathname))
+                throw new PulseError('CONFIG', 'Search property does not cover the website path.');
+              if (
+                website.pathPrefix &&
+                (domain || url!.pathname === '/') &&
+                relevant.some(
+                  (b) =>
+                    b.scope?.pathPrefix !== website.pathPrefix ||
+                    b.scope?.hostname !== website.hostname,
+                )
+              )
+                throw new PulseError(
+                  'CONFIG',
+                  'Shared-host search properties require an exact website path binding.',
+                );
+            }
+          }
+        }
+        if (
+          registration.audience.resource &&
+          !website.sources.includes(registration.audience.resource)
+        )
+          throw new PulseError(
+            'CONFIG',
+            'Audience registration must name a declared website source.',
+          );
+        if (registration.audience.status === 'connected' && !website.sources.length)
+          throw new PulseError(
+            'CONFIG',
+            'Connected audience measurement requires a configured source.',
+          );
+      }
       if (new Set(website.sources).size !== website.sources.length)
         throw new PulseError('CONFIG', 'Duplicate source within a website declaration.');
       for (const id of website.sources) {
@@ -405,7 +643,10 @@ export function parseConfig(input: unknown): Config {
           );
         assignedSources.add(id);
         const resource = c.resources.find((r) => r.id === id);
-        if (!resource || !['cloudflare', 'plausible', 'umami'].includes(resource.provider))
+        if (
+          !resource ||
+          !['cloudflare', 'plausible', 'umami', 'matomo'].includes(resource.provider)
+        )
           throw new PulseError(
             'CONFIG',
             'Website source must be a configured website analytics provider.',
@@ -413,16 +654,36 @@ export function parseConfig(input: unknown): Config {
         const matching = p.resources.filter((b) => b.resource === id);
         if (!matching.length)
           throw new PulseError('CONFIG', 'Website sources must be bound to their parent project.');
-        if (matching.some((b) => b.scope?.pathPrefix))
+        if (matching.some((b) => b.scope?.pathPrefix) && !website.pathPrefix)
           throw new PulseError('CONFIG', 'Whole-site authority cannot use a path-scoped source.');
-        if (matching.some((b) => b.scope?.hostname && b.scope.hostname !== website.hostname))
+        if (matching.some((b) => b.scope?.hostname && b.scope?.hostname !== website.hostname))
           throw new PulseError('CONFIG', 'Website source binding has a different hostname.');
+        if (
+          website.pathPrefix &&
+          matching.some(
+            (b) =>
+              b.scope?.pathPrefix !== website.pathPrefix || b.scope?.hostname !== website.hostname,
+          )
+        )
+          throw new PulseError(
+            'CONFIG',
+            'Path website sources require the same exact host/path binding.',
+          );
+        if (
+          resource.provider === 'matomo' &&
+          resource.pathPrefix &&
+          (!website.pathPrefix ||
+            stripTrailingSlashes(resource.pathPrefix) !== stripTrailingSlashes(website.pathPrefix))
+        )
+          throw new PulseError('CONFIG', 'Matomo source and website path identities disagree.');
+        if (resource.provider === 'matomo' && resource.hostname !== website.hostname)
+          throw new PulseError('CONFIG', 'Matomo source has a different measured hostname.');
         if (resource.provider === 'plausible' && resource.siteId !== website.hostname)
           throw new PulseError(
             'CONFIG',
             'Plausible site domain does not match the declared website identity.',
           );
-        if (resource.provider === 'cloudflare') {
+        if (resource.provider === 'cloudflare' && !website.pathPrefix) {
           // A scoped Cloudflare project binding uses page attribution rather
           // than whole-site totals; it cannot establish an authoritative site
           // total even when the hostname happens to match.
@@ -460,7 +721,7 @@ export function parseConfig(input: unknown): Config {
     for (const b of p.resources) {
       const r = c.resources.find((x) => x.id === b.resource);
       if (!r) throw new PulseError('CONFIG', 'Project references an unknown resource.');
-      if (b.scope && !['cloudflare', 'gsc'].includes(r.provider))
+      if (b.scope && !['cloudflare', 'gsc', 'bing', 'matomo'].includes(r.provider))
         throw new PulseError('CONFIG', 'Page scopes require a website or search resource.');
       if (b.effectiveFrom && b.effectiveTo && b.effectiveFrom > b.effectiveTo)
         throw new PulseError('CONFIG', 'Reversed mapping effective dates.');
@@ -487,7 +748,7 @@ export function parseConfig(input: unknown): Config {
  * that TLS already authenticates, so it stays outside.
  */
 function instanceIdentity(
-  r: Extract<Resource, { provider: 'plausible' | 'umami' }>,
+  r: Extract<Resource, { provider: 'plausible' | 'umami' | 'matomo' }>,
   connections: readonly Connection[] | undefined,
 ): string {
   const declared = connections?.find((c) => c.id === r.connection)?.selfHosted;
@@ -520,6 +781,10 @@ export function resourceIdentity(r: Resource, connections?: readonly Connection[
       return r.instance
         ? `umami:${instanceIdentity(r, connections)}:${r.websiteId}`
         : `umami:${r.websiteId}`;
+    case 'matomo':
+      return `matomo:${instanceIdentity(r, connections)}:${r.siteId}:${r.hostname}:${r.pathPrefix ?? '/'}:${r.timezone}`;
+    case 'bing':
+      return `bing:${r.siteUrl}:${r.timezone}`;
     case 'sense6':
       return `sense6:${r.accountId}:${r.databaseId}`;
   }
@@ -561,7 +826,11 @@ export function assertHistoricalMappings(previous: Config, next: Config, changeD
     }
     for (const website of project.websites ?? []) {
       const updated = replacement.websites?.find((item) => item.id === website.id);
-      if (!updated || updated.hostname !== website.hostname)
+      if (
+        !updated ||
+        updated.hostname !== website.hostname ||
+        updated.pathPrefix !== website.pathPrefix
+      )
         throw new PulseError(
           'CONFLICT',
           'Previously declared website identity must remain stable.',

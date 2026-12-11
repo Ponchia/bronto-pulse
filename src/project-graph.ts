@@ -47,6 +47,8 @@ export interface GraphWebsite {
   id: string;
   hostname: string;
   sources: string[];
+  pathPrefix?: string;
+  registration?: import('./config.js').WebsitePolicy['registration'];
   pageviewAuthority: { resource: string; effectiveFrom: string }[];
 }
 export interface GraphRelationship {
@@ -79,6 +81,8 @@ const KINDS: Record<Provider, ResourceKind> = {
   cloudflare: 'website_analytics',
   plausible: 'website_analytics',
   umami: 'website_analytics',
+  matomo: 'website_analytics',
+  bing: 'search_property',
   gsc: 'search_property',
   sense6: 'product_events',
 };
@@ -108,6 +112,9 @@ function identity(resource: Resource): GraphIdentity {
         : { type: 'none', value: null, basis: 'config_declared' };
     case 'plausible':
       return { type: 'hostname', value: resource.siteId, basis: 'config_declared' };
+    case 'matomo':
+      return { type: 'hostname', value: resource.hostname, basis: 'config_declared' };
+    case 'bing':
     case 'gsc':
       return { type: 'search_property', value: resource.siteUrl, basis: 'config_declared' };
     case 'umami':
@@ -126,6 +133,8 @@ export function projectGraph(config: Config, projectId: string): ProjectGraph {
     .map((site) => ({
       id: site.id,
       hostname: site.hostname,
+      ...(site.pathPrefix ? { pathPrefix: site.pathPrefix } : {}),
+      ...(site.registration ? { registration: site.registration } : {}),
       sources: [...site.sources].sort(compare),
       pageviewAuthority: (site.pageviewsAuthority ?? []).map((entry) => ({
         resource: entry.resource,

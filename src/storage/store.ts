@@ -509,9 +509,9 @@ export class Store {
     const band = "r.to_day>=date(substr(r.started_at,1,10),'-2 day')";
     const first = (successOnly: boolean): Statement => ({
       sql:
-        "SELECT * FROM (SELECT r.*,r.rowid AS row_order,z.provider AS source_provider,json_extract(z.config_json,'$.timezone') AS source_zone,z.provider IN ('gsc','plausible') AS zoned,ROW_NUMBER() OVER (PARTITION BY r.resource_id,r.group_id ORDER BY r.started_at DESC,r.rowid DESC) AS rank " +
+        "SELECT * FROM (SELECT r.*,r.rowid AS row_order,z.provider AS source_provider,json_extract(z.config_json,'$.timezone') AS source_zone,z.provider IN ('gsc','plausible','matomo','bing') AS zoned,ROW_NUMBER() OVER (PARTITION BY r.resource_id,r.group_id ORDER BY r.started_at DESC,r.rowid DESC) AS rank " +
         'FROM runs r JOIN resources z ON z.id=r.resource_id ' +
-        `WHERE CASE WHEN z.provider IN ('gsc','plausible') THEN ${band} ELSE r.to_day>=date(substr(r.started_at,1,10),'-1 day') END` +
+        `WHERE CASE WHEN z.provider IN ('gsc','plausible','matomo','bing') THEN ${band} ELSE r.to_day>=date(substr(r.started_at,1,10),'-1 day') END` +
         (successOnly ? " AND r.status='success'" : '') +
         ') WHERE rank<=CASE WHEN zoned THEN ? ELSE 1 END ORDER BY resource_id,group_id,rank',
       params: [REGULAR_FIRST_PAGE],

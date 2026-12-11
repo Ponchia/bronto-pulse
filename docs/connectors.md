@@ -119,3 +119,7 @@ not Umami visits; the existing non-additive metric key is retained. Plausible
 executed-query echoes and supplied result-count metadata are checked before
 publication. See [provider contract verification](provider-contract-verification.md)
 for pinned sources, calendar checks, compatibility limits and test evidence.
+
+## Bing and Matomo
+
+See [Website register, Bing and restricted audience reports](website-register-and-search.md) for the Bing REST JSON connector, the pinned Matomo aggregate adapter, native calendars, credential custody and per-website connection states.

@@ -11,6 +11,8 @@ const ORIGINS = new Set([
   'https://searchconsole.googleapis.com',
   'https://plausible.io',
   'https://api.umami.is',
+  'https://ssl.bing.com',
+  'https://www.bing.com',
 ]);
 /** Report only fixed, operator-actionable transport categories. Never persist upstream
  * exception messages: runtime exceptions may contain URLs or credentials. */
@@ -90,6 +92,28 @@ export class HttpClient {
         'CONFIG',
         'Only the read-only Umami website pageviews endpoint is permitted.',
       );
+    if (['https://ssl.bing.com', 'https://www.bing.com'].includes(target.origin)) {
+      const oauth =
+        target.origin === 'https://www.bing.com' &&
+        target.pathname === '/webmasters/oauth/token' &&
+        init.method === 'POST' &&
+        !target.search &&
+        !target.hash;
+      const stats =
+        /^\/webmaster\/api\.svc\/json\/(?:GetRankAndTrafficStats|GetPageStats|GetQueryStats)$/.test(
+          target.pathname,
+        ) &&
+        (init.method === undefined || init.method === 'GET') &&
+        !target.hash &&
+        [...target.searchParams.keys()].every((key) => ['siteUrl', 'apikey'].includes(key)) &&
+        target.searchParams.getAll('siteUrl').length === 1 &&
+        target.searchParams.getAll('apikey').length <= 1;
+      if (!oauth && !stats)
+        throw new PulseError(
+          'CONFIG',
+          'Only fixed Bing statistics reads and token refresh are permitted.',
+        );
+    }
     const failures: string[] = [];
     for (let attempt = 0; attempt < 3; attempt++) {
       this.reserveRequest();

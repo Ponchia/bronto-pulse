@@ -13,7 +13,7 @@ type Options = Partial<MetricCard>;
 
 function card(
   resourceId: string,
-  provider: 'cloudflare' | 'plausible' | 'umami',
+  provider: 'cloudflare' | 'plausible' | 'umami' | 'matomo',
   amount: number,
   patch: Options = {},
 ): MetricCard {
@@ -308,4 +308,15 @@ test('an unavailable Plausible series retains the declared source timezone, not 
   } finally {
     store.driver.close?.();
   }
+});
+
+test('Matomo comparisons retain the same strict scope, calendar and quality gate', () => {
+  const a = card('cf', 'cloudflare', 100),
+    b = card('matomo', 'matomo', 80);
+  assert.equal(compareWebsiteSources(report(a, b), 'cf', 'matomo', true).status, 'side_by_side');
+  assert.equal(
+    compareWebsiteSources(report(a, { ...b, timezone: 'Europe/Madrid' }), 'cf', 'matomo', true)
+      .status,
+    'incompatible',
+  );
 });

@@ -16,10 +16,12 @@ export function groups(r: Resource): string[] {
   switch (r.provider) {
     case 'github':
     case 'cloudflare':
+    case 'matomo':
       return r.groups;
     case 'npm':
       return ['downloads'];
     case 'gsc':
+    case 'bing':
       return [
         'totals',
         ...(r.collectPages ? ['pages'] : []),

@@ -283,7 +283,7 @@ test('configuration: the instance block has no URL, path, scheme or verification
   const hostedWithInstance = base();
   delete (hostedWithInstance.connections[0] as { selfHosted?: unknown }).selfHosted;
   assert.throws(() => parseConfig(hostedWithInstance), refused('CONFIG'));
-  // Only the two website analytics providers have a self-hosted variant.
+  // Only the audience providers have a self-hosted variant.
   assert.throws(
     () =>
       parseConfig({
@@ -299,7 +299,7 @@ test('configuration: the instance block has no URL, path, scheme or verification
         resources: [{ id: 'source', provider: 'github', repository: 'a/b', connection: 'auth' }],
         projects: [{ id: 'project', label: 'Project', resources: [{ resource: 'source' }] }],
       }),
-    refused('CONFIG', /Only Plausible and Umami/),
+    refused('CONFIG', /Only audience-provider connections/),
   );
   // One label cannot name two origins and one origin cannot carry two labels.
   for (const second of [
