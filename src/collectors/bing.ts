@@ -7,14 +7,18 @@ import { collected, entry, token, type CollectContext } from './context.js';
 
 type Bing = Extract<Resource, { provider: 'bing' }>;
 
-/** Bing's WCF JSON Date includes its native UTC offset. Never use the host's calendar. */
+/** Preserve WCF native dates: explicit offsets, or UTC midnight with a declared UTC calendar. */
 export function bingSourceDay(value: unknown, timezone: string): string {
   const raw = text(value, 'Bing source date', 80);
-  const match = /^\/Date\((\d{1,15})([+-])(\d{2})(\d{2})\)\/$/.exec(raw);
-  invariant(Boolean(match), 'Bing source date omitted its explicit native offset.');
+  const match = /^\/Date\((\d{1,15})(?:([+-])(\d{2})(\d{2}))?\)\/$/.exec(raw);
+  invariant(Boolean(match), 'Bing source date encoding is invalid.');
+  invariant(
+    Boolean(match![2]) || timezone === 'UTC',
+    'Offset-free Bing dates require the verified UTC source calendar.',
+  );
   const epoch = Number(match![1]),
-    hours = Number(match![3]),
-    minutes = Number(match![4]);
+    hours = Number(match![3] ?? 0),
+    minutes = Number(match![4] ?? 0);
   invariant(
     Number.isSafeInteger(epoch) && hours <= 14 && minutes < 60,
     'Bing source date offset is invalid.',

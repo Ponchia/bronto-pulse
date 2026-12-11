@@ -63,9 +63,12 @@ refresh uses the fixed `/webmasters/oauth/token` endpoint with a form POST.
 
 Bing returns its available window rather than accepting a date range on these
 methods. Pulse filters those native source dates to the requested window. It
-requires the explicit offset in Bing's JSON date and a matching native midnight
-in the configured timezone. A mismatch fails collection. Do not copy a timezone
-from an example without checking the actual property response.
+accepts an explicit offset with a matching native midnight in the configured
+timezone. The API also returns offset-free `/Date(epoch)/` UTC-midnight labels;
+those are admitted only for an explicitly verified `UTC` source calendar. A
+mismatch or non-midnight period fails collection. Do not use the operator's
+local timezone or copy one from an example without checking the actual property
+response and provider date labels.
 
 No absent day is converted to zero. Page/query detail remains provider-limited.
 URL query strings and fragments are removed before storage; collapsed page

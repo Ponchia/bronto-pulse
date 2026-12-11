@@ -139,7 +139,9 @@ test('Bing page URL variants merge counts before recomputing ratios and impressi
 test('Bing rejects ambiguous calendars, duplicate source dates and non-read endpoints', async () => {
   assert.equal(bingSourceDay(stamp('2026-10-12'), 'America/Los_Angeles'), '2026-10-12');
   assert.throws(() => bingSourceDay(stamp('2026-10-12'), 'UTC'), /disagrees/);
-  assert.throws(() => bingSourceDay('/Date(1791788400000)/', 'UTC'), /native offset/);
+  assert.throws(() => bingSourceDay('/Date(1791788400000)/', 'UTC'), /daily boundary/);
+  assert.equal(bingSourceDay('/Date(1796774400000)/', 'UTC'), '2026-12-09');
+  assert.throws(() => bingSourceDay('/Date(1796774400000)/', 'Europe/Madrid'), /verified UTC/);
   const config = bing(),
     resource = config.resources[0]!;
   if (resource.provider !== 'bing') assert.fail();
