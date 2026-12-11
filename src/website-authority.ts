@@ -12,6 +12,8 @@ import { compareWebsiteSources, type WebsiteSourceComparison } from './source-co
 export interface WebsiteAuthority {
   id: string;
   hostname: string;
+  pathPrefix?: string;
+  registration?: WebsitePolicy['registration'];
   status: 'not_selected' | 'changed_during_period' | 'unavailable' | 'ready';
   source: string | null;
   metric: string | null;
@@ -38,7 +40,12 @@ export interface WebsiteAuthority {
   }[];
 }
 
-const PAGEVIEWS = new Set(['cloudflare.pageviews', 'plausible.pageviews', 'umami.pageviews']);
+const PAGEVIEWS = new Set([
+  'cloudflare.pageviews',
+  'plausible.pageviews',
+  'umami.pageviews',
+  'matomo.pageviews',
+]);
 const LIMITATION =
   'This is an operator-declared source preference, not independent verification of the website or its visitors. Alternative providers remain visible. Source values are never summed or silently substituted.';
 
@@ -73,6 +80,8 @@ export function websiteAuthorities(
     ): WebsiteAuthority => ({
       id: site.id,
       hostname: site.hostname,
+      ...(site.pathPrefix ? { pathPrefix: site.pathPrefix } : {}),
+      ...(site.registration ? { registration: site.registration } : {}),
       status,
       source,
       metric,

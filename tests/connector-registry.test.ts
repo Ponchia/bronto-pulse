@@ -16,7 +16,7 @@ test('curated connector registry covers every built-in metric once and exposes n
   assert.equal(hasConnector('umami'), true);
   assert.equal(hasConnector('https://metadata.google.internal'), false);
   const catalog = connectorCatalog();
-  assert.equal(catalog.length, 7);
+  assert.equal(catalog.length, 9);
   for (const manifest of catalog) {
     assert.deepEqual(manifest, CONNECTOR_CATALOG[manifest.id]);
     assert.ok(manifest.groups.length > 0);
@@ -56,7 +56,7 @@ test('connector catalog API requires authentication and never accesses provider 
     assert.equal(allowed.headers.get('cache-control'), 'no-store');
     const data = await allowed.json();
     assert.equal(data.schemaVersion, 1);
-    assert.equal(data.connectors.length, 7);
+    assert.equal(data.connectors.length, 9);
     assert.equal(JSON.stringify(data).includes('very-private-provider-token'), false);
     assert.equal((await store.runs()).length, 0);
   } finally {
@@ -85,7 +85,7 @@ test('offline CLI connector discovery reads no configuration, credentials or dat
     );
     assert.equal(result.status, 0, result.stderr);
     const json = JSON.parse(result.stdout);
-    assert.equal(json.connectors.length, 7);
+    assert.equal(json.connectors.length, 9);
     assert.equal(
       json.connectors.find((x: { id: string }) => x.id === 'plausible').defaultTimeZone,
       'site',

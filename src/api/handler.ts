@@ -364,6 +364,7 @@ async function route(request: Request, ctx: ApiContext | LazyApiContext): Promis
             label: p.label,
             description: p.description,
             resources: p.resources,
+            ...(p.websites ? { websites: p.websites } : {}),
           })),
         }),
       );

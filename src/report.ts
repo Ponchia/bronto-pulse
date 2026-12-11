@@ -106,7 +106,12 @@ function primaryGroups(r: Resource, b: Binding): string[] {
     case 'cloudflare':
       return b.scope ? ['pages'] : ['totals', 'performance', 'vitals'];
     case 'gsc':
+    case 'bing':
       return b.scope ? ['pages'] : ['totals'];
+    case 'matomo':
+      return b.scope && (!r.pathPrefix || b.scope.pathPrefix !== r.pathPrefix)
+        ? ['pages']
+        : ['traffic'];
     case 'plausible':
     case 'umami':
       return ['traffic'];
@@ -120,6 +125,10 @@ const groupMetrics: Record<string, string[]> = {
   'github:clones': ['github.clones', 'github.unique_cloners'],
   'npm:downloads': ['npm.downloads'],
   'plausible:traffic': ['plausible.pageviews', 'plausible.visitors_daily'],
+  'matomo:traffic': ['matomo.pageviews', 'matomo.visits', 'matomo.visitors_daily'],
+  'matomo:pages': ['matomo.pageviews'],
+  'bing:totals': ['bing.clicks', 'bing.impressions', 'bing.ctr'],
+  'bing:pages': ['bing.clicks', 'bing.impressions', 'bing.ctr', 'bing.position'],
   'umami:traffic': ['umami.pageviews', 'umami.sessions_daily'],
   'cloudflare:totals': ['cloudflare.pageviews', 'cloudflare.visits'],
   'cloudflare:pages': ['cloudflare.pageviews'],
@@ -210,7 +219,9 @@ function summarize(
       rows[0]?.timezone ??
       (resource.provider === 'gsc'
         ? 'America/Los_Angeles'
-        : resource.provider === 'plausible'
+        : resource.provider === 'plausible' ||
+            resource.provider === 'matomo' ||
+            resource.provider === 'bing'
           ? resource.timezone
           : 'UTC'),
     methodology,

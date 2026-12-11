@@ -50,7 +50,7 @@ function instant(input: string | null): number {
 export function sourceZone(provider: string, timezone?: string | null): string {
   return provider === 'gsc'
     ? 'America/Los_Angeles'
-    : provider === 'plausible' && timezone
+    : ['plausible', 'matomo', 'bing'].includes(provider) && timezone
       ? timezone
       : 'UTC';
 }

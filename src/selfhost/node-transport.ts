@@ -88,6 +88,10 @@ function exchange(call: PinnedCall, options: PinnedTransportOptions): Promise<Pi
   )
     throw new PulseError('CONFIG', 'Self-hosted request bounds or credential format are invalid.');
   const wire = wireRequest(read);
+  const formAuth = read.variant === 'matomo-selfhosted';
+  const body = formAuth
+    ? new URLSearchParams([...new URLSearchParams(wire.body), ['token_auth', token]]).toString()
+    : wire.body;
   const { hostname, port, address } = destination;
   return new Promise<PinnedReply>((resolve, reject) => {
     let settled = false;
@@ -155,14 +159,16 @@ function exchange(call: PinnedCall, options: PinnedTransportOptions): Promise<Pi
           maxHeaderSize: MAXIMUM_HEADER_BYTES,
           headers: {
             Host: port === 443 ? hostname : `${hostname}:${port}`,
-            Authorization: `Bearer ${token}`,
+            ...(formAuth ? {} : { Authorization: `Bearer ${token}` }),
             Accept: 'application/json',
             Connection: 'close',
-            ...(wire.body === undefined
+            ...(body === undefined
               ? {}
               : {
-                  'Content-Type': 'application/json',
-                  'Content-Length': String(Buffer.byteLength(wire.body)),
+                  'Content-Type': formAuth
+                    ? 'application/x-www-form-urlencoded'
+                    : 'application/json',
+                  'Content-Length': String(Buffer.byteLength(body)),
                 }),
           },
         },
@@ -222,7 +228,7 @@ function exchange(call: PinnedCall, options: PinnedTransportOptions): Promise<Pi
       );
       outgoing.once('error', broken);
       sent = true;
-      outgoing.end(wire.body);
+      outgoing.end(body);
     });
   });
 }

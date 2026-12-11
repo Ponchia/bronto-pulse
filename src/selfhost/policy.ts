@@ -13,7 +13,7 @@ import { day } from '../time.js';
  * operator-declared hostname plus a literal address from the deployment
  * environment, and a request is one member of a closed union of provider reads.
  */
-export type SelfHostedVariant = 'plausible-ce' | 'umami-selfhosted';
+export type SelfHostedVariant = 'plausible-ce' | 'umami-selfhosted' | 'matomo-selfhosted';
 export type AddressClass = 'public' | 'private' | 'loopback';
 export interface PinnedDestination {
   /** Operator label of the provider installation, not of a website. */
@@ -39,6 +39,18 @@ export type SelfHostedRead =
       readonly websiteId: string;
       readonly startAt: number;
       readonly endAt: number;
+    }
+  | {
+      readonly variant: 'matomo-selfhosted';
+      readonly siteId: number;
+      readonly date: string;
+      readonly method:
+        | 'VisitsSummary.get'
+        | 'Actions.get'
+        | 'Actions.getPageUrls'
+        | 'Referrers.getWebsites'
+        | 'Events.getAction';
+      readonly limit: number;
     };
 export interface WireRequest {
   readonly method: 'GET' | 'POST';
@@ -160,7 +172,9 @@ export function selfHostedVariant(provider: string): SelfHostedVariant | undefin
     ? 'plausible-ce'
     : provider === 'umami'
       ? 'umami-selfhosted'
-      : undefined;
+      : provider === 'matomo'
+        ? 'matomo-selfhosted'
+        : undefined;
 }
 
 const ADMITTED = new WeakSet<object>();
@@ -313,6 +327,52 @@ export function wireRequest(read: SelfHostedRead): WireRequest {
       method: 'GET',
       path: `/api/websites/${read.websiteId}/pageviews?startAt=${read.startAt}&endAt=${read.endAt}&timezone=UTC&unit=day`,
     };
+  }
+  if (read.variant === 'matomo-selfhosted') {
+    if (
+      !Number.isSafeInteger(read.siteId) ||
+      read.siteId < 1 ||
+      !Number.isSafeInteger(read.limit) ||
+      read.limit < 1 ||
+      read.limit > 10000 ||
+      ![
+        'VisitsSummary.get',
+        'Actions.get',
+        'Actions.getPageUrls',
+        'Referrers.getWebsites',
+        'Events.getAction',
+      ].includes(read.method)
+    )
+      refuse();
+    try {
+      day(read.date);
+    } catch {
+      refuse();
+    }
+    const body = new URLSearchParams({
+      module: 'API',
+      format: 'JSON',
+      method: read.method,
+      idSite: String(read.siteId),
+      period: 'day',
+      date: read.date,
+      filter_limit: String(read.limit),
+      filter_offset: '0',
+      expanded: '0',
+      flat: '1',
+      showColumns: (
+        {
+          'VisitsSummary.get': 'nb_visits,nb_uniq_visitors',
+          'Actions.get': 'nb_pageviews',
+          'Actions.getPageUrls': 'label,url,nb_hits',
+          'Referrers.getWebsites': 'label,nb_visits',
+          'Events.getAction': 'label,nb_events',
+        } as const
+      )[read.method],
+    });
+    // The pinned transport appends token_auth to the POST body after admission.
+    // No URL/token/segment/visitor endpoint can be supplied by a caller.
+    return { method: 'POST', path: '/index.php', body: body.toString() };
   }
   return refuse();
 }
