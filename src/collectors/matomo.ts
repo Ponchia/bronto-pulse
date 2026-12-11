@@ -60,7 +60,10 @@ export async function collectMatomo(
           'Matomo refused the fixed aggregate query. No upstream error retained.',
         );
       if (group === 'traffic') {
-        const row = object(response, 'Matomo daily summary');
+        // Matomo's fixed flat=1 wire format wraps scalar summaries in one row.
+        // Accept the native object form too, but never merge multiple summary rows.
+        const summary = Array.isArray(response) && response.length === 1 ? response[0] : response;
+        const row = object(summary, 'Matomo daily summary');
         if (method === 'VisitsSummary.get') {
           add('matomo.visits', date, row.nb_visits, {});
           // Optional because restricted reports may suppress this estimate.
