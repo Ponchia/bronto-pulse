@@ -149,7 +149,12 @@ export function auditCoverage(config: Config, input: unknown): CoverageAudit {
       if (expected.provider === 'npm') return r.provider === 'npm' && r.package === identity;
       if (expected.provider === 'cloudflare')
         return r.provider === 'cloudflare' && r.hostname?.toLowerCase() === identity;
-      return r.provider === 'gsc' && gscIdentity(r.siteUrl) === identity;
+      // This inventory describes overall property coverage, not an overlapping AI subset.
+      return (
+        r.provider === 'gsc' &&
+        r.searchScope !== 'generativeAi' &&
+        gscIdentity(r.siteUrl) === identity
+      );
     });
     const active = matches.filter((r) => r.enabled);
     const normalizePrefix = (path: string) => (path === '/' ? '/' : path.replace(/\/+$/, ''));

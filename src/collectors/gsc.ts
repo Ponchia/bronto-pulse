@@ -10,6 +10,9 @@ export async function collectGsc(
   group: string,
   ctx: CollectContext,
 ) {
+  const generativeAi = r.searchScope === 'generativeAi';
+  if (generativeAi && group === 'queries')
+    throw new PulseError('CONFIG', 'Generative AI scope does not support query collection.');
   if (!['totals', 'pages', 'queries'].includes(group) || (group === 'queries' && !r.collectQueries))
     throw new PulseError('CONFIG', 'Search query collection was not explicitly enabled.');
   const dimensions = group === 'totals' ? ['date'] : ['date', group === 'pages' ? 'page' : 'query'];
@@ -25,7 +28,7 @@ export async function collectGsc(
     dimensions: Record<string, string>;
     clicks: number;
     impressions: number;
-    position: number;
+    position: number | null;
     quality: Observation['quality'];
   }[] = [];
   let startRow = 0;
@@ -43,7 +46,8 @@ export async function collectGsc(
             dimensions,
             type: r.searchType,
             aggregationType: expectedAggregation,
-            dataState: 'all',
+            ...(generativeAi ? { scope: 'generativeAi' } : {}),
+            dataState: generativeAi ? 'final' : 'all',
             rowLimit: pageSize,
             startRow,
           }),
@@ -77,6 +81,7 @@ export async function collectGsc(
       const dims: Record<string, string> = {
         searchType: r.searchType,
         aggregation: expectedAggregation,
+        ...(generativeAi ? { searchScope: 'generativeAi' } : {}),
       };
       if (group === 'pages') {
         const page = safeUrl(keys[1]);
@@ -96,7 +101,8 @@ export async function collectGsc(
         dimensions: dims,
         clicks: number(value.clicks, 'search clicks'),
         impressions: number(value.impressions, 'search impressions'),
-        position: number(value.position, 'search position'),
+        // Google does not expose position for its generative AI scope.
+        position: generativeAi ? null : number(value.position, 'search position'),
         quality,
       });
     }
@@ -104,16 +110,21 @@ export async function collectGsc(
     startRow += values.length;
   }
   // Privacy URL sanitization can collapse canonical query variants. Recalculate ratios/means correctly.
-  const merged = new Map<string, (typeof records)[number] & { positionWeight: number }>();
+  const merged = new Map<string, (typeof records)[number] & { positionWeight: number | null }>();
   for (const item of records) {
     const key = item.date + canonicalDimensions(item.dimensions);
     const old = merged.get(key);
     if (old) {
       old.clicks += item.clicks;
       old.impressions += item.impressions;
-      old.positionWeight += item.position * item.impressions;
+      if (old.positionWeight !== null && item.position !== null)
+        old.positionWeight += item.position * item.impressions;
       if (item.quality !== 'observed') old.quality = item.quality;
-    } else merged.set(key, { ...item, positionWeight: item.position * item.impressions });
+    } else
+      merged.set(key, {
+        ...item,
+        positionWeight: item.position === null ? null : item.position * item.impressions,
+      });
   }
   const observations: Observation[] = [];
   for (const item of merged.values()) {
@@ -124,31 +135,37 @@ export async function collectGsc(
         value,
         item.dimensions,
         item.quality,
-        `gsc-${expectedAggregation}-${r.searchType}-v1`,
+        `gsc-${generativeAi ? 'generativeAi-' : ''}${expectedAggregation}-${r.searchType}-v1`,
       ),
       timezone: 'America/Los_Angeles',
     });
     observations.push(base('gsc.clicks', item.clicks), base('gsc.impressions', item.impressions));
     if (item.impressions > 0) {
-      observations.push(
-        {
-          ...base('gsc.ctr', item.clicks / item.impressions),
-          numerator: item.clicks,
-          denominator: item.impressions,
-        },
-        {
+      observations.push({
+        ...base('gsc.ctr', item.clicks / item.impressions),
+        numerator: item.clicks,
+        denominator: item.impressions,
+      });
+      if (item.positionWeight !== null)
+        observations.push({
           ...base('gsc.position', item.positionWeight / item.impressions),
           numerator: item.positionWeight,
           denominator: item.impressions,
-        },
-      );
+        });
     }
   }
   return collected(
     ctx.window,
     observations,
     [
-      'Source dates use America/Los_Angeles, not UTC. Recent incomplete dates are marked provisional.',
+      generativeAi
+        ? 'Source dates use America/Los_Angeles. Generative AI requests use finalized data only.'
+        : 'Source dates use America/Los_Angeles, not UTC. Recent incomplete dates are marked provisional.',
+      ...(generativeAi
+        ? [
+            'Generative AI is a subset of overall Search Console performance; never add the two scopes. Position and query data are unavailable.',
+          ]
+        : []),
       group === 'totals'
         ? 'Unfiltered source totals are separate from page and query breakdowns.'
         : 'The Search Console API returns top rows, not a complete population. Pagination cannot recover anonymized or internally omitted rows.',

@@ -464,6 +464,13 @@
                   "googleNews"
                 ]
               },
+              "searchScope": {
+                "type": "string",
+                "enum": [
+                  "overall",
+                  "generativeAi"
+                ]
+              },
               "collectPages": {
                 "default": true,
                 "type": "boolean"
