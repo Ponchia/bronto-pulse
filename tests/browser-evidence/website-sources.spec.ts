@@ -35,6 +35,13 @@ for (const width of [320, 1440])
       page.getByText('Independent adoption and the human/automation split are not measured'),
     ).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Compare website sources' })).toBeVisible();
+    const latestBucket = page
+      .locator('.metric-card')
+      .filter({ has: page.locator('.resource', { hasText: 'sense6-plausible' }) })
+      .locator('.metric-hint')
+      .filter({ hasText: 'Latest source bucket' });
+    await expect(latestBucket).toContainText(/Latest source bucket \d{4}-\d{2}-\d{2}/);
+    await expect(latestBucket).toContainText(' · Europe/Madrid · not a period total');
     expect(otherOrigins).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)).toBe(
       false,
