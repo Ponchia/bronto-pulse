@@ -114,7 +114,12 @@ test('Bing history preserves proven gaps and cannot remove previously attributed
   const after = structuredClone(before);
   after.projects[0]!.resources = [
     ...before.projects[0]!.resources.slice(0, 2),
-    { resource: 'bing', effectiveFrom: '2026-07-18', effectiveTo: '2026-08-01', allowShared: false },
+    {
+      resource: 'bing',
+      effectiveFrom: '2026-07-18',
+      effectiveTo: '2026-08-01',
+      allowShared: false,
+    },
     { resource: 'bing', effectiveFrom: '2026-09-01', allowShared: false },
   ];
   assertHistoricalMappings(before, after, '2026-12-11');
