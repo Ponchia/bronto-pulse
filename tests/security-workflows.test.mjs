@@ -48,6 +48,6 @@ test('security-policy negative controls reject elevated triggers, scripts and fl
   assert.throws(() => assertReadOnlySource(review.replace('contents: read', 'contents: write')));
   assert.throws(() => assertReadOnlySource(`${review}\n      - run: npm ci\n`));
   assert.throws(() =>
-    assertReadOnlySource(review.replace(/@a1d282b36b6f3519aa1f3fc636f609c47dddb294/, '@v5')),
+    assertReadOnlySource(review.replace(/(dependency-review-action@)[a-f0-9]{40}/, '$1v5')),
   );
 });

@@ -163,6 +163,30 @@ test('missing, unrun and error are unknown, and reports separate branded, langua
   );
   assert.ok(report.groups.some((g) => g.language === 'it'));
 });
+test('answer links trim trailing punctuation while preserving the full path', async () => {
+  const s = await suite();
+  const target = s.targets.find((t) => t.id === 'sense6')!;
+  target.urls = ['https://example.org/a,b/guide'];
+  const data = await visibilityTemplate(s, session);
+  for (const [index, path] of [
+    'a,b/guide.,;:!?',
+    'a,b/guide' + '.'.repeat(10000) + 'x',
+  ].entries()) {
+    data.runs[index] = {
+      ...data.runs[index]!,
+      status: 'completed',
+      rawAnswer: 'See https://example.org/' + path,
+      citations: [],
+      reviews: [],
+    };
+  }
+  const report = await visibilityReport(s, data);
+  const group = report.groups.find(
+    (g) => g.targetId === 'sense6' && g.kind === 'unbranded' && g.language === 'en',
+  )!;
+  assert.deepEqual(group.signals.link, { positive: 1, observed: 2, unknown: 2 });
+});
+
 test('citations and reviewed labels remain distinct from mention and answer links', async () => {
   const s = await suite(),
     data = await visibilityTemplate(s, session);
