@@ -204,7 +204,7 @@ reconciliation are separate outcomes. Inspect the **actual jobs in that release
 run** before retrying. A rerun uses the workflow from its original commit;
 changes later merged to `main` do not add jobs to a historical run.
 
-As of **15 November 2026**, the registry reports `beta: 0.2.0-beta.3` and
+As of **12 December 2026**, the registry reports `beta: 0.2.0-beta.3` and
 `latest: 0.2.0-beta.1`. The tagged [beta.3 release run](https://github.com/Ponchia/bronto-pulse/actions/runs/43713340556)
 passed `verify`, `preflight`, `publish-npm` and `verify-registry`,
 including the immutable package bytes, integrity and provenance. Both protected
@@ -220,12 +220,14 @@ authenticated npm account and 2FA when prompted; a GitHub environment approval
 cannot grant npm account permissions. See npm's
 [trusted publisher guidance](https://docs.npmjs.com/trusted-publishers/#managing-dist-tags-with-trusted-publishing).
 
-Only **after** npm reports that permission enabled, review the current registry
-tags and use GitHub's **Re-run failed jobs** on the
-[original beta.3 run](https://github.com/Ponchia/bronto-pulse/actions/runs/43713340556)
-(or `gh run rerun 43713340556 --failed`). Honor its protected environment
-review again if prompted. Confirm the resulting `latest` and `beta` aliases
-from the registry, then close [issue #71](https://github.com/Ponchia/bronto-pulse/issues/71).
+Keep using `npm install @ponchia/pulse@beta` while the channels differ.
+Prefer the next qualified beta for reconciliation. The original job audits
+the publisher locked at the tag, which predates the [publisher fixes](https://github.com/Ponchia/bronto-pulse/pull/115).
+GitHub also [limits reruns to 30 days](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs).
+Only consider retrying the failed channel job if the run is eligible, the
+tagged publisher still passes its audit and npm confirms the permission.
+Keep the protected environment review. Confirm the resulting `latest` and
+`beta` aliases from the registry before closing [issue #71](https://github.com/Ponchia/bronto-pulse/issues/71).
 Do not rerun `publish-npm`, reuse an immutable version, replace the publisher
 with a long-lived token or bypass npm's account-level 2FA check.
 

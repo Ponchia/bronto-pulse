@@ -165,9 +165,11 @@ function mentions(answer: string, aliases: string[]): boolean {
   });
 }
 function links(answer: string): string[] {
-  return [...answer.matchAll(/https?:\/\/[^\s<>"'`\])}]+/g)].map((m) =>
-    m[0].replace(/[.,;:!?]+$/, ''),
-  );
+  return [...answer.matchAll(/https?:\/\/[^\s<>"'`\])}]+/g)].map(([link]) => {
+    let end = link.length;
+    while (end > 0 && '.,;:!?'.includes(link[end - 1]!)) end--;
+    return link.slice(0, end);
+  });
 }
 function signals(
   run: VisibilityRuns['runs'][number] | undefined,
