@@ -1,0 +1,12 @@
+{
+  "name": "riscontro-review",
+  "version": "0.1.0",
+  "description": "Review private project evidence across repositories, packages and websites with Riscontro.",
+  "author": {
+    "name": "Riscontro contributors"
+  },
+  "homepage": "https://github.com/Ponchia/riscontro",
+  "repository": "https://github.com/Ponchia/riscontro",
+  "license": "MIT",
+  "keywords": ["project-review", "analytics", "maintainers", "evidence", "mcp"]
+}

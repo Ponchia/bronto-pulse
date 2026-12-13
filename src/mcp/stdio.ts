@@ -39,7 +39,7 @@ export function startPulseMcpStdio(
     maxSubscriptions: 0,
     // Never print provider/configuration payloads or corrupt protocol stdout.
     onerror: () => {
-      process.stderr.write('Pulse MCP protocol error.\n');
+      process.stderr.write('Riscontro MCP protocol error.\n');
     },
   });
 }

@@ -8,9 +8,9 @@ provider installation; see [implementation status](#implementation-status).
 
 ## Context
 
-Pulse's current Plausible and Umami adapters use fixed public HTTPS origins,
+Riscontro's current Plausible and Umami adapters use fixed public HTTPS origins,
 bounded read operations and server-side API keys. A self-hosted installation
-of Pulse should eventually read data from an independently self-hosted
+of Riscontro should eventually read data from an independently self-hosted
 Plausible Community Edition or Umami instance. It must not turn the source
 configuration into an arbitrary credential-bearing HTTP proxy.
 

@@ -11,7 +11,7 @@ sampling, calendar and methodology differences. **No single source can
 establish how many human visitors were present merely from that
 disagreement.**
 
-Pulse keeps raw provider-specific cards. It does not merge visitor
+Riscontro keeps raw provider-specific cards. It does not merge visitor
 identities, add cross-provider pageview totals, choose a hidden winner, or
 subtract suspected bots. A read-only comparison is an investigation aid.
 
@@ -22,11 +22,11 @@ subtract suspected bots. A read-only comparison is an investigation aid.
 2. In **Compare website sources**, choose primary and secondary resources.
    Verify personally that they monitor the same site and intended pageview
    scope, then tick the acknowledgement.
-3. Pulse checks source calendar, dimensions, path/hostname scope and
+3. Riscontro checks source calendar, dimensions, path/hostname scope and
    observed daily coverage. Missing values cannot be silently zero-filled.
 4. Only when both sources have one unambiguous, complete series of
    nonnegative, observed daily counts over identical dates in the same
-   timezone will Pulse show secondary minus primary. The percentage is
+   timezone will Riscontro show secondary minus primary. The percentage is
    withheld when the primary baseline is below ten.
 
 The comparison does **not** assert equivalence of the different providers'

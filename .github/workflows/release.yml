@@ -1,4 +1,4 @@
-# npm beta publication for @ponchia/pulse. A beta tag on reviewed main reuses
+# npm beta publication for @ponchia/riscontro. A beta tag on reviewed main reuses
 # the full CI, packs one checked archive, and publishes exactly those bytes
 # under the `beta` dist-tag through npm OIDC trusted publishing; sync-dist-tags
 # then owns `latest` (docs/releasing.md#dist-tags). The FIRST version is bootstrapped by an npm owner
@@ -57,18 +57,18 @@ jobs:
             echo '::error::The tagged commit is not on reviewed main'; exit 2;
           }
           # The registry does not authorize first releases via OIDC.
-          if ! npm view @ponchia/pulse name --json --registry https://registry.npmjs.org > /dev/null 2> "$RUNNER_TEMP/npm-name.log"; then
-            echo '::error::@ponchia/pulse is not bootstrapped on npm or npm is unreachable. Follow docs/releasing.md#first-npm-publication.'
+          if ! npm view @ponchia/riscontro name --json --registry https://registry.npmjs.org > /dev/null 2> "$RUNNER_TEMP/npm-name.log"; then
+            echo '::error::@ponchia/riscontro is not bootstrapped on npm or npm is unreachable. Follow docs/releasing.md#first-npm-publication.'
             exit 2
           fi
-          if npm view "@ponchia/pulse@$version" version --json --registry https://registry.npmjs.org > /dev/null 2> "$RUNNER_TEMP/npm-version.log"; then
+          if npm view "@ponchia/riscontro@$version" version --json --registry https://registry.npmjs.org > /dev/null 2> "$RUNNER_TEMP/npm-version.log"; then
             echo '::error::This version already exists in npm; refusing a second publish'; exit 2
           fi
           grep -q 'E404' "$RUNNER_TEMP/npm-version.log" || {
             echo '::error::npm lookup failed for a reason other than a missing version'; exit 2;
           }
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "tarball=ponchia-pulse-$version.tgz" >> "$GITHUB_OUTPUT"
+          echo "tarball=ponchia-riscontro-$version.tgz" >> "$GITHUB_OUTPUT"
       - name: Build, verify the package and pack one archive without lifecycle scripts
         id: pack
         shell: bash
@@ -87,11 +87,12 @@ jobs:
           const [report, version] = process.argv.slice(2);
           const item = JSON.parse(fs.readFileSync(report, 'utf8'))[0];
           const files = new Set(item.files.map((x) => x.path));
-          const required = ['dist/cli.js', 'dist/index.js', 'README.md', 'LICENSE', 'SECURITY.md'];
+          const launcher = 'plugins/riscontro-review/scripts/start-mcp.mjs';
+          const required = ['dist/cli.js', 'dist/index.js', 'dist/mcp/stdio.js', 'server.json', launcher, 'README.md', 'LICENSE', 'SECURITY.md'];
           const forbidden = item.files.filter((x) =>
-            /(^|\/)(\.env|\.git|\.pulse|node_modules|tests|scripts|tooling)(\/|$)|\.(pem|key|db|sqlite)$|pulse\.config\.json$/i.test(x.path));
-          if (item.name !== '@ponchia/pulse' || item.version !== version ||
-              item.filename !== `ponchia-pulse-${version}.tgz` ||
+            x.path !== launcher && /(^|\/)(\.env|\.git|\.pulse|node_modules|tests|scripts|tooling)(\/|$)|\.(pem|key|db|sqlite)$|pulse\.config\.json$/i.test(x.path));
+          if (item.name !== '@ponchia/riscontro' || item.version !== version ||
+              item.filename !== `ponchia-riscontro-${version}.tgz` ||
               required.some((path) => !files.has(path)) || forbidden.length)
             throw Error('Refusing unexpected package identity, missing build output or private files');
           console.log(`Audited ${item.name}@${version}: ${item.files.length} files, ${item.size} bytes`);
@@ -172,8 +173,8 @@ jobs:
           const { execFileSync } = require('node:child_process');
           const [path, version] = process.argv.slice(2);
           const pkg = JSON.parse(execFileSync('tar', ['-xOf', path, 'package/package.json'], { encoding: 'utf8' }));
-          if (pkg.name !== '@ponchia/pulse' || pkg.version !== version || pkg.private ||
-              pkg.repository?.url !== 'git+https://github.com/Ponchia/bronto-pulse.git')
+          if (pkg.name !== '@ponchia/riscontro' || pkg.version !== version || pkg.private ||
+              pkg.repository?.url !== 'git+https://github.com/Ponchia/riscontro.git')
             throw Error('Refusing wrong npm scope, version, upstream repository or a private package');
           NODE
       - name: Publish the checked archive under the beta dist-tag (npm OIDC)
@@ -184,7 +185,7 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP/checked-package"
           # No package source, dependencies or lifecycle scripts in the OIDC job.
-          # Trusted publisher: Ponchia/bronto-pulse, release.yml, npm-publish.
+          # Trusted publisher: Ponchia/riscontro, release.yml, npm-publish.
           node "$RUNNER_TEMP/pulse-publisher/publisher-cli.cjs" publish "./$TARBALL" --ignore-scripts --provenance --access public --tag beta --registry https://registry.npmjs.org
           echo 'npm accepted publication. The read-only registry job must still pass; never publish again to recover it.' >> "$GITHUB_STEP_SUMMARY"
 
@@ -215,11 +216,11 @@ jobs:
           test "$(sha256sum "$RUNNER_TEMP/checked-package/$TARBALL" | cut -d' ' -f1)" = "$SHA256"
           mkdir -p "$RUNNER_TEMP/registry"
           for attempt in 1 2 3 4 5 6; do
-            if npm view "@ponchia/pulse@$VERSION" --json --registry https://registry.npmjs.org > "$RUNNER_TEMP/registry/view.json" 2> /dev/null; then break; fi
+            if npm view "@ponchia/riscontro@$VERSION" --json --registry https://registry.npmjs.org > "$RUNNER_TEMP/registry/view.json" 2> /dev/null; then break; fi
             [ "$attempt" -lt 6 ] || { echo '::error::The published version is not visible yet; rerun this job only.'; exit 1; }
             sleep 20
           done
-          (cd "$RUNNER_TEMP/registry" && npm pack "@ponchia/pulse@$VERSION" --ignore-scripts --registry https://registry.npmjs.org > /dev/null)
+          (cd "$RUNNER_TEMP/registry" && npm pack "@ponchia/riscontro@$VERSION" --ignore-scripts --registry https://registry.npmjs.org > /dev/null)
           test "$(sha256sum "$RUNNER_TEMP/registry/$TARBALL" | cut -d' ' -f1)" = "$SHA256"
           node - "$RUNNER_TEMP/registry/view.json" "$RUNNER_TEMP/checked-package/$TARBALL" "$VERSION" <<'NODE'
           const fs = require('node:fs');
@@ -280,6 +281,6 @@ jobs:
           npm_config_cache: ${{ runner.temp }}/dist-tag-cache
         run: |
           set -euo pipefail
-          node publisher/scripts/sync-dist-tags.mjs --package @ponchia/pulse --version "$VERSION" \
+          node publisher/scripts/sync-dist-tags.mjs --package @ponchia/riscontro --version "$VERSION" \
             --npm-cli "$RUNNER_TEMP/pulse-publisher/source/bin/npm-cli.js" | tee "$RUNNER_TEMP/dist-tags.txt"
           { echo '### npm dist-tags'; echo '```'; cat "$RUNNER_TEMP/dist-tags.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

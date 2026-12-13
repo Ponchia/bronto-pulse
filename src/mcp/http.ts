@@ -187,7 +187,7 @@ export async function handlePulseMcp(
       return rpcResult(id, {
         protocolVersion: MCP_HTTP_PROTOCOL_VERSION,
         capabilities: { tools: {} },
-        serverInfo: { name: 'bronto-pulse', version: options.version ?? '1.0.0' },
+        serverInfo: { name: 'riscontro', version: options.version ?? '1.0.0' },
         instructions: MCP_INSTRUCTIONS,
       });
     case 'ping':

@@ -15,7 +15,7 @@ export async function collectGithub(
   const headers: Record<string, string> = {
     Accept: 'application/vnd.github+json',
     'X-GitHub-Api-Version': '2026-03-10',
-    'User-Agent': 'bronto-pulse/0.1',
+    'User-Agent': 'riscontro/0.2',
   };
   if (r.connection) headers.Authorization = `Bearer ${await token(r, ctx)}`;
   if (!headers.Authorization && !['repository', 'releases'].includes(group))

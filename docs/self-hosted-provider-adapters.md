@@ -2,7 +2,7 @@
 
 Lifecycle: current
 
-Pulse can read daily traffic from a Plausible Community Edition or Umami
+Riscontro can read daily traffic from a Plausible Community Edition or Umami
 instance that the operator runs. It does so through a pinned HTTPS transport
 that exists only in the Node and OCI runtime. The security contract is
 [ADR 0004](adr/0004-self-hosted-connector-egress.md).
@@ -15,7 +15,7 @@ the provider's own dashboard before relying on them.
 
 ## Provider variants
 
-| Variant                     | Read                                                | Runtime           | Status in Pulse                      |
+| Variant                     | Read                                                | Runtime           | Status in Riscontro                  |
 | --------------------------- | --------------------------------------------------- | ----------------- | ------------------------------------ |
 | Plausible hosted            | `POST /api/v2/query` on `plausible.io`              | Node and Worker   | Hosted adapter, account-unverified   |
 | Plausible Community Edition | `POST /api/v2/query` on the operator instance       | Node and OCI only | Synthetic-tested, account-unverified |
@@ -24,9 +24,9 @@ the provider's own dashboard before relying on them.
 
 Self-hosted Umami serves its API under `/api`; Umami Cloud uses `/v1`. The
 variant, not the provider name, selects the path. Plausible's Stats API is a
-read-only query although it uses POST. Pulse sends the same query to a
+read-only query although it uses POST. Riscontro sends the same query to a
 Community Edition instance as to the hosted service, with imported history
-excluded. `pulse connectors --json` lists each variant under `selfHosted`.
+excluded. `riscontro connectors --json` lists each variant under `selfHosted`.
 
 ## Configure an instance
 
@@ -83,17 +83,17 @@ list is refused. The list takes no ranges, wildcards or spaces, and one
 invalid entry voids the whole list. A public address needs no admission.
 
 An instance whose certificate comes from a private authority needs that
-authority in Node's trust store. Start Pulse with `NODE_EXTRA_CA_CERTS`
-pointing at the authority certificate. Pulse has no setting that relaxes
+authority in Node's trust store. Start Riscontro with `NODE_EXTRA_CA_CERTS`
+pointing at the authority certificate. Riscontro has no setting that relaxes
 certificate verification, and it refuses self-hosted reads when
 `NODE_TLS_REJECT_UNAUTHORIZED=0` is set for the process.
 
 Then validate, probe and collect as for any source:
 
 ```sh
-pulse validate --json
-pulse probe --resource site-umami-home --json
-pulse sync --resource site-umami-home
+riscontro validate --json
+riscontro probe --resource site-umami-home --json
+riscontro sync --resource site-umami-home
 ```
 
 ## What the transport enforces
@@ -136,7 +136,7 @@ hostname and port together with the site, for example
 `umami:selfhosted:home@analytics.example.org:443:website-123`. A hosted
 source keeps its existing identity.
 
-Pulse therefore refuses to reuse a resource ID when a source moves from the
+Riscontro therefore refuses to reuse a resource ID when a source moves from the
 hosted service to an instance, between instances, to another hostname or
 port, or to another label. Keep the old resource with `enabled: false`, add
 a resource with a new ID, and give the project binding an effective date as

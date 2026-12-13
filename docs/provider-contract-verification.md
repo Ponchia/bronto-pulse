@@ -2,7 +2,7 @@
 
 Lifecycle: current
 
-Pulse's Plausible and Umami adapters are reviewed against provider documentation
+Riscontro's Plausible and Umami adapters are reviewed against provider documentation
 and pinned source, as well as synthetic fixtures. This is stronger than an
 invented payload shape, but is not proof of access to an owner's account, a
 successful external pilot, or unattended operational reliability.
@@ -15,7 +15,7 @@ requested time unit against allowed units. For sufficiently long ranges it can
 replace `day` with a larger unit. A month-start label can look like a valid daily
 date even when its count represents the whole month.
 
-Pulse therefore limits each Umami request to **31 UTC calendar days**.
+Riscontro therefore limits each Umami request to **31 UTC calendar days**.
 Larger collection windows are split into contiguous non-overlapping requests.
 This is a conservative bound inside the reviewed daily-unit behavior, not a claim
 that the provider's exact daily limit is 31 days. Every response is checked
@@ -28,7 +28,7 @@ same collection run. Failure of any slice aborts publication of the entire run,
 leaving the previous successful history intact. Large windows may need narrower
 explicit collection plans when their request budget is too small.
 
-Empty days stay absent. Pulse does not turn a successful empty response into zero
+Empty days stay absent. Riscontro does not turn a successful empty response into zero
 pageviews. The normal lookback is shorter than 31 days, so its request count is
 unchanged.
 
@@ -39,7 +39,7 @@ upstream SQL, the latter counts distinct session identifiers. Umami describes
 these identifiers as its visitor measure; a session may contain multiple visits.
 It is not the provider's visit count and does not identify verified people.
 
-For archive and consumer compatibility, Pulse retains the historical metric key
+For archive and consumer compatibility, Riscontro retains the historical metric key
 `umami.sessions_daily`, its `sessions` unit, and non-additive aggregation. Its
 caveat and collection notes explain the underlying visitor/session identifier
 semantics. No stored measurement is renamed, rescaled or rewritten.
@@ -47,7 +47,7 @@ semantics. No stored measurement is renamed, rescaled or rewritten.
 ## Plausible's executed-query echo
 
 Stats API v2 returns the query actually executed after provider normalization.
-When an echo is present, Pulse validates the site, ordered metric names, daily
+When an echo is present, Riscontro validates the site, ordered metric names, daily
 dimension, whole-site scope, import exclusion, result-page offset/limit and date range.
 A contradiction fails the run before any observations are published. In
 particular, reordering `visitors` and `pageviews` must not silently swap values.
@@ -79,7 +79,7 @@ runtime checks still apply. These tests contact no live provider accounts.
 The first consenting account check must still compare exact provider-native
 counts for matching dates and timezone, including an empty day. Follow the
 [private pilot acceptance](pilot-acceptance.md) gates and record the actual
-upstream version separately from the Pulse revision.
+upstream version separately from the Riscontro revision.
 
 ## Primary references
 

@@ -20,7 +20,7 @@ export function createPulseMcpServer(
   options: PulseMcpOptions = {},
 ): McpServer {
   const server = new McpServer(
-    { name: 'bronto-pulse', version: options.version ?? '1.0.0' },
+    { name: 'riscontro', version: options.version ?? '1.0.0' },
     { capabilities: { tools: {} }, maxToolInputElements: 32, instructions: MCP_INSTRUCTIONS },
   );
   for (const entry of pulseMcpTools) {

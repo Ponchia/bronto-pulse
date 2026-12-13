@@ -1,21 +1,33 @@
 {
-  "name": "@ponchia/pulse",
-  "version": "0.2.0-beta.3",
-  "description": "Private, portable project analytics without another visitor tracker.",
+  "name": "@ponchia/riscontro",
+  "version": "0.2.0-beta.4",
+  "description": "Local project analytics and a read-only MCP server for GitHub, npm, website and search evidence.",
+  "mcpName": "io.github.Ponchia/riscontro",
+  "homepage": "https://github.com/Ponchia/riscontro#readme",
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "analytics",
+    "github",
+    "npm",
+    "search-console",
+    "sqlite",
+    "self-hosted"
+  ],
   "type": "module",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Ponchia/bronto-pulse.git"
+    "url": "git+https://github.com/Ponchia/riscontro.git"
   },
   "bugs": {
-    "url": "https://github.com/Ponchia/bronto-pulse/issues"
+    "url": "https://github.com/Ponchia/riscontro/issues"
   },
   "engines": {
     "node": ">=24.15.0"
   },
   "bin": {
-    "pulse": "./dist/cli.js"
+    "riscontro": "./dist/cli.js"
   },
   "exports": {
     ".": "./dist/index.js",
@@ -33,6 +45,7 @@
     "CHANGELOG.md",
     "CONTRIBUTING.md",
     "schemas",
+    "server.json",
     "plugins"
   ],
   "scripts": {
@@ -45,7 +58,7 @@
     "docs:check": "node scripts/docs-check.mjs",
     "dev": "tsx src/cli.ts serve",
     "demo": "tsx src/cli.ts demo",
-    "pulse": "tsx src/cli.ts",
+    "riscontro": "tsx src/cli.ts",
     "worker:check": "wrangler deploy --dry-run",
     "worker:dev": "wrangler dev",
     "prepare": "npm run build",

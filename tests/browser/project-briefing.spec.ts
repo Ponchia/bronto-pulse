@@ -43,7 +43,7 @@ test('a project review keeps its project and dates through reading, downloads an
   );
   const download = page.waitForEvent('download');
   await markdown.click();
-  expect((await download).suggestedFilename()).toBe('pulse-bronto-ui-brief.md');
+  expect((await download).suggestedFilename()).toBe('riscontro-bronto-ui-brief.md');
   await page.screenshot({ path: 'artifacts/pulse-project-briefing-1440.png', fullPage: true });
 
   await page.reload();

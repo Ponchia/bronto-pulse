@@ -158,7 +158,7 @@ for (const width of [320, 1440]) {
       const download = page.waitForEvent('download');
       await page.getByRole('button', { name: 'Export saved review ↓' }).click();
       const exported = await download;
-      expect(exported.suggestedFilename()).toBe('pulse-review-' + child.id + '.json');
+      expect(exported.suggestedFilename()).toBe('riscontro-review-' + child.id + '.json');
       const exportedRecord = JSON.parse(await readFile((await exported.path())!, 'utf8'));
       expect(exportedRecord).toEqual(child);
       await page.getByRole('button', { name: 'Open current evidence for these dates' }).click();

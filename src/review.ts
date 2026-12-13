@@ -134,7 +134,7 @@ const headings: Record<ReviewLane, string> = {
 };
 export function markdownReview(review: OwnerReview): string {
   const lines = [
-    '# Bronto Pulse — owner review',
+    '# Riscontro — owner review',
     '',
     `${review.window.from} → ${review.window.to}${review.demo ? ' · SYNTHETIC DEMO' : ''}`,
     '',

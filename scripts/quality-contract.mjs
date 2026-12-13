@@ -38,7 +38,7 @@ for (const required of [
   'source-publisher.mjs compatibility',
   '--provenance',
   '--tag beta',
-  'sync-dist-tags.mjs --package @ponchia/pulse',
+  'sync-dist-tags.mjs --package @ponchia/riscontro',
 ])
   if (!release.includes(required)) throw Error('Release workflow lacks: ' + required);
 if (/^\s*npm publish\b|NODE_AUTH_TOKEN|NPM_TOKEN/m.test(release))

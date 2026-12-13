@@ -2,6 +2,36 @@
 
 Lifecycle: current
 
+## Use the npm package
+
+Install Node.js 24.15 or newer. In an empty directory you control, run
+`npm install --save-exact @ponchia/riscontro@0.2.0-beta.4`. Avoid global installs
+when client configuration refers to a project-local binary.
+
+| Goal                                          | Command                                                                                 |
+| --------------------------------------------- | --------------------------------------------------------------------------------------- |
+| In-memory synthetic MCP client configuration  | `npx riscontro mcp-config --demo`                                                       |
+| Local synthetic website and package dashboard | `npx riscontro demo --scenario evidence --serve`                                        |
+| Your npm package                              | `npx riscontro init --project my-lib --package @example/my-lib`                         |
+| Your repository                               | `npx riscontro init --project my-lib --repository owner/repo`                           |
+| Both sources in one project                   | `npx riscontro init --project my-lib --repository owner/repo --package @example/my-lib` |
+
+Pick one initialization command. Substitute a lowercase project ID and real source
+names. Review the generated `pulse.config.json`. Initialization refuses to overwrite a
+file. For existing portfolios, edit the [configuration](configuration.md) instead.
+Keep configuration, databases, exports and credentials outside version control.
+
+1. Run `npx riscontro validate` and `npx riscontro plan` offline.
+2. For public npm data, run `npx riscontro sync --provider npm`. For GitHub, supply
+   `GITHUB_TOKEN` to the collector separately and use `npx riscontro sync --provider github`.
+   The generated repository entry requests repository and release data only.
+   Enable traffic groups deliberately if you have the required access.
+3. Check `npx riscontro doctor` and `npx riscontro brief my-lib` for actual coverage.
+   A collector can succeed with no observations.
+4. In a shell without provider credentials, run `npx riscontro mcp-config --db .pulse/pulse.db`.
+   Use the printed JSON in the client you trust. See [agent review](agent-review.md).
+   The server reads stored evidence. Run collection separately to keep it current.
+
 ## Explore without connecting an account
 
 Use Node.js 24.15 or newer; Node 24 is the tested line. From a repository checkout:
@@ -70,9 +100,9 @@ never open a database or call a provider. `probe` calls only the selected provid
 read APIs and also does not create or modify a database. It reports each selected
 group separately: repository metadata access is not proof of traffic access.
 
-An API failure is not a zero. The default example includes separate Pulse and
+An API failure is not a zero. The default example includes separate Riscontro and
 TypeScript projects to demonstrate GitHub and npm without implying that the
-TypeScript package belongs to Pulse. Replace it before interpreting your own
+TypeScript package belongs to Riscontro. Replace it before interpreting your own
 portfolio. See [provider setup](providers.md) and [configuration](configuration.md).
 
 ## Read a report

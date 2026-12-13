@@ -3,7 +3,7 @@ import { stat } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
 
 function refuse(message) {
-  process.stderr.write('Bronto Pulse Review: ' + message + '\n');
+  process.stderr.write('Riscontro Review: ' + message + '\n');
   process.exitCode = 1;
 }
 
@@ -60,7 +60,7 @@ async function main() {
   });
 
   child.once('error', () => {
-    refuse('Could not start the configured Pulse CLI.');
+    refuse('Could not start the configured Riscontro CLI.');
   });
   const forwardInterrupt = () => child.kill('SIGINT');
   const forwardTerminate = () => child.kill('SIGTERM');

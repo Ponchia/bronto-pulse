@@ -6,8 +6,25 @@ import { spawnSync } from 'node:child_process';
 const read = (path: string) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const release = read('.github/workflows/release.yml');
 const ci = read('.github/workflows/ci.yml');
+const registry = read('.github/workflows/mcp-registry.yml');
 const docs = read('docs/releasing.md');
 const pkg = JSON.parse(read('package.json'));
+test('registry dispatch verifies the public artifact and uses only the reviewed manifest', () => {
+  assert.match(registry, /workflow_dispatch:/);
+  assert.match(registry, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(registry, /id-token: write/);
+  assert.match(registry, /sparse-checkout: \|\s*\/server\.json\n/);
+  assert.match(registry, /sha256sum .*pulse\.tgz.*ARCHIVE_SHA256/);
+  assert.match(registry, /package\/server.json \| cmp server.json -/);
+  assert.match(registry, /sha256sum --check/);
+  assert.match(
+    registry,
+    /mcp-publisher validate\s+\.\/mcp-publisher login github-oidc\s+\.\/mcp-publisher publish/,
+  );
+  assert.doesNotMatch(registry, /npm (?:install|ci|publish)|secrets\.|contents: write/);
+  assert.match(release, /x\.path !== launcher/);
+  assert.match(release, /plugins\/riscontro-review\/scripts\/start-mcp\.mjs/);
+});
 const slice = (workflow: string, name: string, next?: string) =>
   workflow.slice(
     workflow.indexOf(`  ${name}:\n`),
@@ -106,7 +123,7 @@ test('dist-tags follow the policy in a separately approved OIDC job that never p
   );
   assert.match(
     sync,
-    /node publisher\/scripts\/sync-dist-tags\.mjs --package @ponchia\/pulse --version "\$VERSION"/,
+    /node publisher\/scripts\/sync-dist-tags\.mjs --package @ponchia\/riscontro --version "\$VERSION"/,
   );
   assert.match(sync, /--npm-cli "\$RUNNER_TEMP\/pulse-publisher\/source\/bin\/npm-cli\.js"/);
   assert.doesNotMatch(

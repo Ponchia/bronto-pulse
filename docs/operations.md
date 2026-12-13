@@ -7,13 +7,13 @@ Lifecycle: current
 ### Preconditions
 
 Use the private installation and selected provider account. Keep credentials
-out of source control and logs. Inspect `pulse doctor --json` before guessing
+out of source control and logs. Inspect `riscontro doctor --json` before guessing
 that a zero in a provider UI means a zero in a source dataset.
 
 ### Steps
 
 1. Read the failed group's safe error code and last successful refresh.
-2. Run `pulse probe --resource RESOURCE --group GROUP --json` to verify identity, permissions
+2. Run `riscontro probe --resource RESOURCE --group GROUP --json` to verify identity, permissions
    and a bounded request. Cloudflare siteTag is not the public beacon token.
 3. Repair credentials through the provider's normal access flow. Do not broaden
    permissions to arbitrary repositories or scrape a signed-in browser.
@@ -33,7 +33,7 @@ For a recurring Free-profile GSC `ROW_LIMIT` on the optional `queries`
 group, inspect exact source-local dates and normalized row counts before
 changing the collector. When a shorter window really fits, a
 `lookbackDaysByGroup.queries` override narrows **only** that group's regular
-refreshes, and `pulse plan` previews the selection. It does not increase
+refreshes, and `riscontro plan` previews the selection. It does not increase
 Worker limits or promise complete query population. Explicit bounded backfill
 remains necessary for omitted older dates and later provider revisions; do not
 silently treat an uncollected date as zero.
@@ -52,7 +52,7 @@ A lost Google refresh grant requires normal operator consent, not code retries.
 
 ## Backup and retention
 
-`pulse export --out /private/location/export.json` refuses active collectors.
+`riscontro export --out /private/location/export.json` refuses active collectors.
 Exports contain current observations, coverage pointers, recent run metadata,
 annotations and configuration with environment-variable references. They do
 not contain secret values. Treat them as private because page/query dimensions
@@ -68,9 +68,9 @@ Malformed JSON, unreadable files and oversized inputs fail without echoing their
 contents or creating the destination directory. The archive itself supplies its
 configuration: do not pass an ignored `--config` override to `import`.
 
-`pulse import --db restored.db --input export.json` validates the format,
+`riscontro import --db restored.db --input export.json` validates the format,
 references and metric rules and imports transactionally into an empty database.
-`pulse compact` removes old unreachable staging/replaced observations, not
+`riscontro compact` removes old unreachable staging/replaced observations, not
 active history. There is no automatic deletion of collected analytics; the
 operator must adopt a suitable retention policy, especially for optional
 query text and detailed dimensions.
@@ -159,20 +159,20 @@ contracts before atomically restoring an empty database.
 
 ## Dry runs and bounded catch-up
 
-`pulse plan` and `pulse sync --dry-run` do not open a database, read credentials
-or contact a provider. `pulse backfill --from DATE --to DATE` executes its plan
+`riscontro plan` and `riscontro sync --dry-run` do not open a database, read credentials
+or contact a provider. `riscontro backfill --from DATE --to DATE` executes its plan
 serially with a bounded number of independently published chunks. Plans report
 unrecoverable dates, current-only snapshots and omitted jobs. Backfill refuses
 an over-budget plan before issuing any provider requests. It is not a resumable
 high-cardinality task queue; narrow failed jobs and rerun them explicitly.
 
-`pulse backfill` writes to the local database. A Worker installation instead
+`riscontro backfill` writes to the local database. A Worker installation instead
 declares `history` on a resource and a history trigger; each invocation collects
 one older chunk into D1. Progress is the earliest published day per dataset
 (`partitions`), so nothing else needs resetting. The Worker log reports
 `pendingDatasets`, which falls to 0 when every declared history is complete.
 
-`pulse probe` now tests each configured group, not merely the first group.
+`riscontro probe` now tests each configured group, not merely the first group.
 Capability-discovery failure does not pretend a supported data query failed:
 both results remain visible. Capped probes report `omittedJobs` and return exit
 code 2 until all requested groups have been tested. Probe never writes history.
@@ -200,9 +200,9 @@ independent jobs finish. It logs only aggregate counts and controlled error text
 per-job details remain in the private run history. The scheduler lease is released
 on both success and failure. A zero-failure invocation alone does not prove that
 all resources are current: inspect the authenticated `/api/v1/health` response or
-`pulse doctor --json` for missing credentials, failed groups and stale coverage.
+`riscontro doctor --json` for missing credentials, failed groups and stale coverage.
 
-`REDIRECT` means a provider returned a 3xx response that Pulse refused to follow.
+`REDIRECT` means a provider returned a 3xx response that Riscontro refused to follow.
 Verify the official endpoint; never disable the origin allowlist or forward tokens
 to a redirect target. `NETWORK` is a connection or response-stream failure, not
 proof that the provider is down. Compare the same request in the actual Worker
@@ -229,7 +229,7 @@ A native `fetch` function reference may fail in Cloudflare Workers if saved as a
 object member and later called as `object.fetcher()`. Workerd reports `TypeError:
 Illegal invocation: function called with incorrect this reference`. Node's fetch
 may accept the same mistaken call, masking this failure in Node-only tests.
-Pulse's default client now wraps the native function in a direct `fetch(input,
+Riscontro's default client now wraps the native function in a direct `fetch(input,
 init)` call; injected test fetchers and the fixed origin allowlist are unchanged.
 The worker contract tests a receiver-sensitive fetch inside workerd. A failure
 recorded by an earlier release is retained as historical evidence rather than
@@ -247,7 +247,7 @@ addressed by reducing work or optimizing code, never by silently upgrading billi
 ### GitHub denied requests versus shared-IP quotas
 
 GitHub can return HTTP 403 when an anonymous source IP has exhausted its quota.
-Pulse classifies GitHub's explicit `x-ratelimit-remaining: 0` or positive
+Riscontro classifies GitHub's explicit `x-ratelimit-remaining: 0` or positive
 `retry-after` evidence as `RATE_LIMIT` and does not retry immediately within that
 job. A 403 without quota evidence remains `PERMISSION`; a 404 does not prove a
 repository was deleted, because private repositories also need an authorized

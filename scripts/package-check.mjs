@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { consumerInstallation } from './package-consumer-lock.mjs';
+import { checkMcp } from './check-installed-mcp.mjs';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const dir = await mkdtemp(join(tmpdir(), 'pulse-package-contract-'));
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
@@ -23,7 +24,7 @@ try {
   const files = result.files.map((f) => f.path);
   for (const path of files) {
     if (
-      !/^(dist\/|web\/|migrations\/|plugins\/|examples\/|schemas\/|docs\/|SECURITY\.md$|CHANGELOG\.md$|CONTRIBUTING\.md$|README\.md$|LICENSE$|package\.json$)/.test(
+      !/^(dist\/|web\/|migrations\/|plugins\/|examples\/|schemas\/|docs\/|SECURITY\.md$|CHANGELOG\.md$|CONTRIBUTING\.md$|README\.md$|LICENSE$|package\.json$|server\.json$)/.test(
         path,
       )
     )
@@ -44,7 +45,13 @@ try {
     'examples/quickstart.json',
     'migrations/0001_initial.sql',
     'migrations/0003_review_records.sql',
-    'plugins/bronto-pulse-review/plugin.json',
+    'plugins/riscontro-review/plugin.json',
+    'plugins/riscontro-review/.mcp.json',
+    'plugins/riscontro-review/.claude-plugin/plugin.json',
+    'plugins/riscontro-review/scripts/start-mcp.mjs',
+    'plugins/riscontro-review/skills/riscontro-project-review/SKILL.md',
+    'server.json',
+    'dist/mcp/stdio.js',
     'schemas/config.schema.json',
   ])
     if (!files.includes(path)) throw Error('Package is missing ' + path);
@@ -75,16 +82,17 @@ try {
   for (const key of ['projectBrief', 'csvReport', 'planCollection'])
     if (!exports.includes(key)) throw Error('Missing installed API: ' + key);
   const help = run(process.execPath, [join(installed, 'dist/cli.js'), '--help'], dir);
-  for (const command of ['pulse plan', 'pulse brief', 'pulse backfill'])
+  for (const command of ['riscontro plan', 'riscontro brief', 'riscontro backfill'])
     if (!help.includes(command)) throw Error('Installed CLI help is incomplete.');
   // Users run the npm bin link, not dist/cli.js: it must execute, not exit silently.
-  const bin = run(join(dir, 'node_modules', '.bin', 'pulse'), ['--version'], dir).trim();
+  const bin = run(join(dir, 'node_modules', '.bin', 'riscontro'), ['--version'], dir).trim();
   if (bin !== manifest.version)
-    throw Error(`Installed pulse bin printed ${JSON.stringify(bin)}, not ${manifest.version}.`);
+    throw Error(`Installed riscontro bin printed ${JSON.stringify(bin)}, not ${manifest.version}.`);
   run(process.execPath, [join(installed, 'dist/cli.js'), 'init'], dir);
   run(process.execPath, [join(installed, 'dist/cli.js'), 'validate', '--json'], dir);
+  await checkMcp(dir, installed);
   console.log(
-    `Package verified: ${files.length} allowlisted files; clean offline consumer imports, the installed pulse bin and CLI init/validate pass. No registry publication.`,
+    `Package verified: ${files.length} allowlisted files; clean offline consumer imports, the installed riscontro bin and CLI init/validate pass. No registry publication.`,
   );
 } finally {
   await rm(dir, { recursive: true, force: true });

@@ -2,7 +2,7 @@
 
 Lifecycle: current
 
-Pulse collects provider aggregates into a typed observation model. All runtime
+Riscontro collects provider aggregates into a typed observation model. All runtime
 adapters call the same collectors and reporter. The local CLI uses Node's
 SQLite driver. Workers use D1 through a narrow asynchronous SQL interface.
 There is no additional browser instrumentation, contributor CRM or LLM in the

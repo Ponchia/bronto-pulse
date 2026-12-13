@@ -7,7 +7,7 @@ Lifecycle: current
 The GitHub repository is public and MIT-licensed as a **source preview**. Public
 source, npm distribution and a hosted analytics deployment are three independent
 decisions. The maintainer decided npm distribution on 30 October 2026: betas only,
-as `@ponchia/pulse` under the `beta` dist-tag, through the reviewed release
+as `@ponchia/riscontro` under the `beta` dist-tag, through the reviewed release
 workflow below. Since 6 November 2026 the workflow also owns the dist-tags,
 including `latest` (see [dist-tags](#dist-tags)); nobody moves them by hand.
 
@@ -126,7 +126,7 @@ A tag `v<version>-beta.<n>` on reviewed main, matching `package.json`, starts
 5. `sync-dist-tags` runs in the `npm-publish` environment after its own
    approval and applies the [dist-tag policy](#dist-tags). It never publishes.
 
-Pulse's publisher preserves the unchanged npm 11.21.1 source, including its
+Riscontro's publisher preserves the unchanged npm 11.21.1 source, including its
 original identity and every file hash, pinned in `tooling/publisher/source.json`.
 Its separately locked dependencies use `undici` 6.29.1, `ip-address` 10.7.4,
 `glob` 14.0.9, `minimatch` 11.0.12 and `tar` 8.1.7. Each reviewed direct major
@@ -173,7 +173,7 @@ separate from package publication.
 | ----------------- | ------------------------------------- |
 | Provider          | GitHub Actions                        |
 | Organization/user | `Ponchia`                             |
-| Repository        | `bronto-pulse`                        |
+| Repository        | `riscontro`                           |
 | Workflow          | `release.yml`                         |
 | Environment       | `npm-publish`                         |
 | Allowed actions   | Allow npm publish, Allow npm dist-tag |
@@ -186,7 +186,7 @@ dist-tags. After `verify-registry`, the `sync-dist-tags` job runs
 the trusted publisher's **Allow npm dist-tag** permission. It applies one policy:
 
 - While the package has no stable version, `latest` follows the newest beta, so
-  `npm install @ponchia/pulse` receives it.
+  `npm install @ponchia/riscontro` receives it.
 - `latest` never moves backwards, and never to a prerelease once a stable
   version exists.
 - A prerelease channel tag (`next`, `beta`, `rc`, `alpha`, `canary`) that points
@@ -204,57 +204,54 @@ reconciliation are separate outcomes. Inspect the **actual jobs in that release
 run** before retrying. A rerun uses the workflow from its original commit;
 changes later merged to `main` do not add jobs to a historical run.
 
-As of **12 December 2026**, the registry reports `beta: 0.2.0-beta.3` and
-`latest: 0.2.0-beta.1`. The tagged [beta.3 release run](https://github.com/Ponchia/bronto-pulse/actions/runs/43713340556)
-passed `verify`, `preflight`, `publish-npm` and `verify-registry`,
-including the immutable package bytes, integrity and provenance. Both protected
-GitHub `npm-publish` environment approvals were accepted.
+Historical npm channel recovery for the predecessor package is tracked in
+[issue #71](https://github.com/Ponchia/riscontro/issues/71). Its package identity,
+publisher settings and dist-tags are separate. Never move a previous version's
+tag to bootstrap a different package.
 
-The final `sync-dist-tags` job failed with an npm `E403` that specifically
-denied dist-tag management to the trusted publisher. This is not a failed or
-missing package release. npm requires the package maintainer to enable
-**Allow npm dist-tag** for the exact `Ponchia / bronto-pulse / release.yml /
-npm-publish` trusted publisher under the package's npmjs.com **Settings →
-Trusted publishing**. The configuration change needs the maintainer's
-authenticated npm account and 2FA when prompted; a GitHub environment approval
-cannot grant npm account permissions. See npm's
-[trusted publisher guidance](https://docs.npmjs.com/trusted-publishers/#managing-dist-tags-with-trusted-publishing).
+### Registry listing for the local server
 
-Keep using `npm install @ponchia/pulse@beta` while the channels differ.
-Prefer the next qualified beta for reconciliation. The original job audits
-the publisher locked at the tag, which predates the [publisher fixes](https://github.com/Ponchia/bronto-pulse/pull/115).
-GitHub also [limits reruns to 30 days](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs).
-Only consider retrying the failed channel job if the run is eligible, the
-tagged publisher still passes its audit and npm confirms the permission.
-Keep the protected environment review. Confirm the resulting `latest` and
-`beta` aliases from the registry before closing [issue #71](https://github.com/Ponchia/bronto-pulse/issues/71).
-Do not rerun `publish-npm`, reuse an immutable version, replace the publisher
-with a long-lived token or bypass npm's account-level 2FA check.
+The official MCP Registry publishes a package reference. The installation runs
+`riscontro mcp --demo` over stdio. Keep the public manifest free of deployment
+URLs, private paths, headers and credentials. Before release, keep the server
+name in `server.json` and `package.json` identical. Update both manifest versions,
+the npm package, the root lockfile entries and the pinned setup examples.
+Run `mcp-publisher validate` and `npm run package:check` before publication.
 
-The [beta.2 release run](https://github.com/Ponchia/bronto-pulse/actions/runs/42036737324)
-predated `sync-dist-tags` and has no channel job to rerun. Its completed,
-immutable publication is unchanged by this recovery.
+After npm serves the reviewed bytes, install the exact version in an empty
+directory and try the documented client session. Confirm the SHA-256 from the
+original archive. Check the [registry](https://registry.modelcontextprotocol.io/)
+for the exact name and version before starting the separate, manual registry
+workflow on reviewed main.
 
-Before any approved change, use `scripts/sync-dist-tags.mjs --dry-run` with the
-audited source-locked publisher and an already published `--version` to review
-its exact add/remove plan. Afterward, verify registry aliases and unchanged
-package integrity separately. A plan or passing fixture test is not a successful
-registry mutation.
+```sh
+gh workflow run mcp-registry.yml --ref main -f archive_sha256="$SHA256"
+```
+
+The job compares npm integrity and the reviewed archive digest, checks the
+embedded manifest byte for byte and validates it using a checksum-pinned
+publisher. It uses GitHub OIDC scoped to the publisher namespace. It has no
+npm credentials and never runs repository code. Read back the exact server
+version and launch arguments. If a response is lost, check that same version
+before any retry. Published version metadata is immutable. Use a new version
+for corrections. See the [publisher guide](https://modelcontextprotocol.io/registry/github-actions)
+and [registry version policy](https://modelcontextprotocol.io/registry/versioning).
 
 ### First npm publication
 
-Done on 30 October 2026: the maintainer bootstrapped 0.2.0-beta.0 this way, and
-npm also pointed `latest` at it because a new package needs one. Every later version uses the tag workflow
-above. The procedure stays here for a fork or a newly scoped package.
+A new npm name needs its own first publication. Bootstrap once, verify the registry archive and configure the new
+package's trusted publisher before using the protected tag workflow for
+subsequent versions. Use the version from the reviewed checkout.
 
 Pack the first beta from reviewed main after `npm ci && npm run check`, then
 publish that exact archive with the source-locked publisher, never a locally
 installed npm. Keep its login in a throwaway config:
 
 ```sh
+mkdir -p "$PWD/.release"
 npm pack --ignore-scripts --pack-destination "$PWD/.release"
-VERSION=0.2.0-beta.0
-TARBALL="$PWD/.release/ponchia-pulse-$VERSION.tgz"
+VERSION="$(node -p 'require("./package.json").version')"
+TARBALL="$PWD/.release/ponchia-riscontro-$VERSION.tgz"
 sha256sum "$TARBALL"
 PUBLISHER="$(mktemp -d)"
 node scripts/source-publisher.mjs prepare "$PUBLISHER/npm"

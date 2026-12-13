@@ -2,10 +2,10 @@
 
 Lifecycle: current
 
-Bronto Pulse is published as MIT-licensed source so contributors can inspect,
+Riscontro is published as MIT-licensed source so contributors can inspect,
 run and improve it without access to a maintainer's private infrastructure.
 Source publication is separate from npm distribution and live analytics hosting.
-Betas are on npm as `@ponchia/pulse`; see [releasing](releasing.md#npm-beta-releases).
+Betas are on npm as `@ponchia/riscontro`; see [releasing](releasing.md#npm-beta-releases).
 
 ## Publication boundaries
 

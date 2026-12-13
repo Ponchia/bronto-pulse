@@ -16,7 +16,7 @@ core; project count alone does not establish willingness to pay.
 
 The human owns the question and the decision. A coding assistant can inspect
 the evidence, read related documentation or code, propose an improvement and
-link the resulting work. Pulse supplies durable observations and explicit
+link the resulting work. Riscontro supplies durable observations and explicit
 measurement limits.
 
 ## Three review situations
@@ -39,7 +39,7 @@ already happened.
 
 ## Product boundary
 
-Pulse retains provider-native aggregates and their provenance. It does not
+Riscontro retains provider-native aggregates and their provenance. It does not
 reconstruct people moving from search to documentation to an npm install.
 Downloads, clones, daily unique counts and product events keep their own
 meanings. Two changing sources can justify an investigation without proving
@@ -77,7 +77,7 @@ count does not establish usefulness.
 
 ## Competitive choices
 
-| Alternative                                    | Existing strength                                           | Pulse's hypothesis                                                                 |
+| Alternative                                    | Existing strength                                           | Riscontro's hypothesis                                                             |
 | ---------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | Provider dashboards and their MCP integrations | Direct access to each provider's analytics                  | Retained project context and consistent interpretation across sources and sessions |
 | GitHub history tools such as ghstats           | Retain repository traffic beyond GitHub's short window      | Connect that history with a package and site for a useful project review           |
@@ -135,6 +135,5 @@ SEO, URL inspection and AI-visibility tools should participate when they
 resolve an owner question. Do not merge every audit into a single dashboard
 just because it exists.
 
-Bronto Pulse remains the repository, package and CLI identity. A new brand is a
-separate decision after testing the promise and checking naming availability;
-a research candidate is not a cleared or launched brand.
+The public product is Riscontro. Existing configuration
+paths and storage identifiers stay stable for current installations.

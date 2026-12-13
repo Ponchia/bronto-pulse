@@ -2,18 +2,21 @@
 
 Lifecycle: current
 
-Pulse exposes the same stored reports and deterministic investigations through
+Riscontro exposes the same stored reports and deterministic investigations through
 MCP. The first version is an installation-owner read interface for private
 pilots. It has no provider refresh tool, raw SQL tool, arbitrary URL fetch,
 review-write tool, per-project authorization, tenant registry, or marketplace
 OAuth service.
 
 See the agent plugin guide for installation. The source-build entrypoint is
-`node /absolute/path/to/bronto-pulse/dist/cli.js mcp --config /private/pulse.config.json --db /private/pulse.db`.
+`node /absolute/path/to/riscontro/dist/cli.js mcp --config /private/pulse.config.json --db /private/pulse.db`.
 Use an already initialized database whose saved configuration matches the
 supplied file. Omitting `--config` uses its saved configuration. Stdio startup
 does not create or migrate a database. Standard output is reserved for MCP;
-closing standard input closes the connection and database.
+closing standard input closes the connection and database. For an isolated
+trial, `riscontro mcp --demo` seeds a query-only in-memory example with no
+provider calls. It refuses database or configuration arguments. A failed
+connection to a real installation never falls back to the demo.
 
 ## Tools and bounds
 
@@ -21,17 +24,32 @@ All inputs are strict objects. Unknown fields fail validation before private
 state is loaded. Identifiers are the configured project/resource IDs; arbitrary
 paths, URLs and SQL are not accepted as selectors.
 
-| Tool                    | Arguments                                                | Meaning                                                                                     |
-| ----------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `list_projects`         | `limit`, `offset`                                        | Configured IDs, labels, descriptions and resource counts.                                   |
-| `get_portfolio_review`  | Window, `limit`, `offset`                                | Existing owner review for the returned page of projects. Counts apply only to that page.    |
-| `get_project_brief`     | `projectId`, window, `limit`                             | Existing deterministic brief, coverage and exact evidence references.                       |
-| `get_project_evidence`  | `projectId`, window or `reviewId`, selectors, pagination | Stored series, breakdowns or URL inspections, with original dates, quality and limitations. |
-| `get_collection_health` | Optional `projectId`, `resourceId`, `limit`, `offset`    | Stored collection outcomes, source lag and local credential readiness.                      |
-| `get_project_map`       | `projectId`                                              | Declared relationships; does not verify ownership or identity.                              |
-| `get_review_history`    | `projectId`, `limit`                                     | Most recent saved review summaries and frozen evidence references.                          |
+| Tool                    | Arguments                                                                       | Meaning                                                                                     |
+| ----------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `list_projects`         | `limit`, `offset`                                                               | Configured IDs, labels, descriptions and resource counts.                                   |
+| `get_portfolio_review`  | Window, `limit`, `offset`                                                       | Existing owner review for the returned page of projects. Counts apply only to that page.    |
+| `get_project_brief`     | `projectId`, window, `limit`, `view`                                            | Choose `compact` for three leads by default or `full` for the detailed briefing.            |
+| `get_release_review`    | `projectId`, `releaseDate`, optional `days`, `resourceId`, `metric`, pagination | Compare two equal periods, leaving out the date of the release.                             |
+| `get_project_evidence`  | `projectId`, window or `reviewId`, selectors, pagination                        | Stored series, breakdowns or URL inspections, with original dates, quality and limitations. |
+| `get_collection_health` | Optional `projectId`, `resourceId`, `limit`, `offset`                           | Stored collection outcomes, source lag and local credential readiness.                      |
+| `get_project_map`       | `projectId`                                                                     | Declared relationships; does not verify ownership or identity.                              |
+| `get_review_history`    | `projectId`, `limit`                                                            | Most recent saved review summaries and frozen evidence references.                          |
 
-A window is `from`/`to` or `days`/`to`; omit it for the last 30 completed UTC
+For a release, supply the calendar date as `YYYY-MM-DD` and 1–90 days
+per side (default seven). A release on 10 May with three days compares
+7–9 May with 11–13 May in each source's reporting calendar. Choose a separate
+date for a source if the deployment crossed midnight there. Both windows have
+their own revision-checked evidence reference. Use the row's `seriesKey` to
+inspect a specific series on either side. Each reference describes the
+selected period. The normal previous-period comparison on an individual
+card has a different baseline and may include the release date.
+
+Only complete, observed daily counts with matching definitions can have
+a delta. A zero baseline permits an absolute change but no relative change.
+Relative change is a fraction. Missing, sampled, non-additive and unfinished
+periods carry a reason. The difference alone cannot establish cause.
+
+An ordinary window is `from`/`to` or `days`/`to`. Omit it for the last 30 completed UTC
 dates. `from` and `days` cannot be combined. Windows contain at most 366 dates.
 Page limits default to 10 and allow 1–20, except collection health (default 20,
 maximum 50). Offsets range from 0 to 10,000. A page reports its total,

@@ -25,9 +25,9 @@ or brand hints. Record `continuing` or `unknown` when that condition is not met;
 those sessions remain separate. Freeze the suite before recording answers.
 
 ```sh
-pulse visibility template --suite examples/visibility-suite.json \
+riscontro visibility template --suite examples/visibility-suite.json \
   --session /private/session.json --out /private/runs.json
-pulse visibility report --suite examples/visibility-suite.json \
+riscontro visibility report --suite examples/visibility-suite.json \
   --input /private/runs.json --out /private/visibility-report.json
 ```
 
@@ -61,7 +61,7 @@ URL and evidence pointer:
 
 A link generated in the answer alone is not a provider citation. Use `[]` only
 after confirming the product supplied no citations; use `null` when citation
-evidence was unavailable. Pulse validates supplied evidence, but cannot verify
+evidence was unavailable. Riscontro validates supplied evidence, but cannot verify
 that a manually entered citation came from the provider.
 
 | Signal              | Evidence and meaning                           |
@@ -91,7 +91,7 @@ raw answers and citations; preserve the private run file as the evidence source.
 ## Optional `promptfoo` export
 
 ```sh
-pulse visibility promptfoo --suite examples/visibility-suite.json \
+riscontro visibility promptfoo --suite examples/visibility-suite.json \
   --out /private/promptfoo.json
 ```
 

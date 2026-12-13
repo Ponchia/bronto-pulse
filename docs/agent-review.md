@@ -2,25 +2,72 @@
 
 Lifecycle: current
 
-The Pulse MCP server exposes the same private published evidence used by the
+The Riscontro MCP server exposes the same private published evidence used by the
 dashboard and CLI. The bundled project-review skill helps a coding assistant
 choose a useful question, inspect its sources and explain an appropriate next
 check.
 
-This is a source-preview integration for one owner's installation. Use a
-checkout containing the MCP implementation, or a later package release that
-explicitly includes it. The existing npm version alone does not identify
-unreleased source changes. No directory listing, hosted SaaS account or OAuth
-connection is implied.
+## Quick local setup
+
+Use Node.js 24.15+ and a client that can launch local stdio processes.
+The [registry manifest](../server.json) launches the pinned npm package with
+`mcp --demo`. It seeds a synthetic in-memory database, locks it for reads,
+and discards it when the session ends. It never uses an existing database or
+calls providers. Use the [README configuration](../README.md#try-it-in-an-mcp-client)
+or generate a launch command with an installed copy.
+
+```sh
+npm install --save-exact @ponchia/riscontro@0.2.0-beta.4
+npx riscontro mcp-config --demo
+```
+
+Copy the result into your client's local settings. It contains absolute
+paths. Keep the local installation in place and regenerate the entry after
+moving it. Clients that use another configuration format can copy the
+command and argument array. The plugin below is optional.
+
+**First review** · List projects, then call `get_project_brief` with
+`{"projectId":"sense6","days":28,"view":"compact"}`. Ask for a limitation
+and follow the first lead's `evidenceRef`. Try the full view for all website
+comparison details. The demo includes deliberately incompatible calendars.
+
+**Switch to an existing database** · In the directory used for
+[collection](quickstart.md#use-the-npm-package), run
+`npx riscontro mcp-config --db .pulse/pulse.db`. Add `--config pulse.config.json`
+if you want the server to require a matching registered configuration.
+The check never creates, migrates or silently replaces a real database.
+If the file cannot be opened, confirm the absolute path and permissions.
+For a new project, collect once before connecting.
+
+**Access** · The client can read the entire selected portfolio, including
+saved notes, query dimensions and private paths in reports. Your assistant
+may send results to its model provider. Use only a trusted client with
+approved data. Keep provider secrets in the separate collector environment.
+This command prints JSON and does not change client settings.
+
+## Upgrading
+
+The old package `@ponchia/pulse` and new package `@ponchia/riscontro` have
+separate npm histories. Update the package reference and replace the old
+CLI command in your scripts. The configuration, `.pulse/` database paths,
+`PULSE_*` environment names, export formats and deployment health identifier
+stay compatible. Existing database migrations belong to the collector.
+Make a backup before upgrading a collector. The MCP reader never migrates it.
+
+Generate a new local entry with `npx riscontro mcp-config --db .pulse/pulse.db`.
+Review the paths, switch the client to the new entry and verify
+`list_projects`. Avoid running both entries against the same portfolio.
+The portable plugin now lives under `plugins/riscontro-review`. The client
+key is `riscontro`, and the registry name is `io.github.Ponchia/riscontro`.
 
 ## Try the local plugin with synthetic evidence
 
-Use Node.js 24.15 or newer and a source checkout containing this integration.
-After these changes are merged, a new checkout can start with:
+For the optional review skill, start from a checkout with the same version
+as the package you intend to run.
 
 ```sh
-git clone https://github.com/Ponchia/bronto-pulse.git
-cd bronto-pulse
+git clone https://github.com/Ponchia/riscontro.git
+cd riscontro
 npm ci
 npm run demo
 ```
@@ -30,7 +77,7 @@ after selecting a revision containing the `mcp` command and plugin.
 `npm ci` runs `prepare`, which invokes `npm run build` and produces
 `dist/cli.js`. The demo initializes and registers `.pulse/demo.db` and
 writes its matching `.pulse/demo.config.json`. No provider requests are made.
-This source workflow does not assume a new `@ponchia/pulse` npm release.
+This source workflow does not assume a new `@ponchia/riscontro` npm release.
 
 From the repository root, set absolute paths in the same terminal that will
 launch the client:
@@ -46,7 +93,7 @@ marketplace and install the source plugin:
 
 ```sh
 codex plugin marketplace add "$(pwd)"
-codex plugin add bronto-pulse-review@bronto-pulse-local
+codex plugin add riscontro-review@riscontro-local
 codex
 ```
 
@@ -58,11 +105,11 @@ checking out the repository does not install or enable it.
 For Claude Code, load the package for one session from the same terminal:
 
 ```sh
-claude --plugin-dir "$(pwd)/plugins/bronto-pulse-review"
+claude --plugin-dir "$(pwd)/plugins/riscontro-review"
 ```
 
 The portable `plugin.json`, `mcp.json` and review skill live under
-`plugins/bronto-pulse-review/`. The Claude overlay uses
+`plugins/riscontro-review/`. The Claude overlay uses
 `.claude-plugin/plugin.json` and `.mcp.json`. Keep the source checkout and
 the three absolute paths available when launching either client.
 
@@ -99,11 +146,11 @@ with `node` as its command and these arguments, using absolute paths:
 ```json
 {
   "mcpServers": {
-    "bronto-pulse": {
+    "riscontro": {
       "type": "stdio",
       "command": "node",
       "args": [
-        "/absolute/path/bronto-pulse/dist/cli.js",
+        "/absolute/path/riscontro/dist/cli.js",
         "mcp",
         "--config",
         "/private/pulse.config.json",
@@ -129,7 +176,7 @@ authentication. Its evidence comes from the hosted database; no local copy or
 provider credentials are required in the client.
 
 Place the existing reporting token in the client's private environment as
-`PULSE_REPORT_TOKEN`. It is the same secret configured on the Pulse server as
+`PULSE_REPORT_TOKEN`. It is the same secret configured on the Riscontro server as
 `PULSE_API_TOKEN`; the name here separates the client setting from server setup.
 Do not put its literal value in a command, committed configuration or chat.
 
@@ -137,7 +184,7 @@ A Codex client can register the private endpoint while referencing that
 environment variable:
 
 ```sh
-codex mcp add bronto-pulse \
+codex mcp add riscontro \
   --url https://YOUR-PULSE-HOST/mcp \
   --bearer-token-env-var PULSE_REPORT_TOKEN
 ```
@@ -149,7 +196,7 @@ configuration outside Git, then pass it with `--mcp-config`:
 ```json
 {
   "mcpServers": {
-    "bronto-pulse": {
+    "riscontro": {
       "type": "http",
       "url": "https://YOUR-PULSE-HOST/mcp",
       "headers": {
@@ -165,7 +212,7 @@ claude --mcp-config /private/pulse-mcp.json
 ```
 
 Claude expands the environment reference in the header. Use a private
-environment variable dedicated to Pulse; do not substitute a coding
+environment variable dedicated to Riscontro; do not substitute a coding
 assistant's own account credential. Verify the chosen endpoint and
 installation before asking for reports.
 
@@ -183,6 +230,7 @@ integration does not implement public SaaS signup, billing or an OAuth flow.
 | `list_projects`         | Resolve the configured project IDs and labels.                         |
 | `get_portfolio_review`  | Find a small set of review leads across selected dates.                |
 | `get_project_brief`     | Read one project's deterministic findings and evidence references.     |
+| `get_release_review`    | Compare complete daily counts before and after a release date.         |
 | `get_project_evidence`  | Inspect the exact source series, breakdowns or stored URL inspections. |
 | `get_collection_health` | Inspect stored collection outcomes, lag and local readiness.           |
 | `get_project_map`       | Check declared repository, package and website relationships.          |
@@ -243,7 +291,7 @@ existing review process.
 The repository checks the package metadata and launcher behavior, the MCP
 schemas and bounded responses, and the shared reporting contracts. The plugin
 can also be checked with `claude plugin validate
-plugins/bronto-pulse-review --strict`. Structural validation alone does not
+plugins/riscontro-review --strict`. Structural validation alone does not
 establish a live provider connection or usefulness to an independent owner.
 
 Use the [project review walkthrough](project-reviews.md) for first-use checks

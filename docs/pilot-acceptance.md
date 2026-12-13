@@ -138,12 +138,12 @@ A change of preferred source inside a report window must remain explicit.
 Inspect the brief's proposed investigation and verify every contributing metric
 against its report. Write down one concrete next action and which evidence would
 confirm or reject it. A count increase alone does not demonstrate independent
-adoption. Record when Pulse adds no useful insight; that is a product finding,
+adoption. Record when Riscontro adds no useful insight; that is a product finding,
 not a test result to suppress.
 
 ## Recovery and repeatability
 
-Stop or wait for the pilot collector before `pulse export`. Use
+Stop or wait for the pilot collector before `riscontro export`. Use
 [portable export/import](operations.md) or the
 [D1 recovery drill](d1-to-sqlite-recovery.md), retain checksums and compare the
 same fixed project/date window after importing into an empty database. The

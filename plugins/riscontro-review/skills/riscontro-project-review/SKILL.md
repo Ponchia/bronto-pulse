@@ -1,11 +1,11 @@
 ---
-name: pulse-project-review
-description: 'Review private Bronto Pulse project evidence when an owner asks what deserves attention, what changed around a release or site edit, or how to investigate repository, package, website or search observations. Use the configured Pulse MCP tools and preserve source dates, coverage and uncertainty.'
+name: riscontro-project-review
+description: 'Review private Riscontro project evidence when an owner asks what deserves attention, what changed around a release or site edit, or how to investigate repository, package, website or search observations. Use the configured Riscontro MCP tools and preserve source dates, coverage and uncertainty.'
 ---
 
-# Pulse project review
+# Riscontro project review
 
-Help the owner resolve a project question using the existing Pulse evidence.
+Help the owner resolve a project question using the existing Riscontro evidence.
 Keep the result short enough to act on and traceable enough to verify.
 
 ## Select the question and installation
@@ -21,7 +21,7 @@ Use these three situations:
 - Focused investigation: answer one question or identify what evidence is missing.
 
 Call `list_projects` to resolve project IDs when needed. Distinguish synthetic
-demo data from collected data before interpreting it. If more than one Pulse
+demo data from collected data before interpreting it. If more than one Riscontro
 installation is connected, use the one identified by the user or clarify the
 choice before combining results. Do not invent a configured project.
 
@@ -30,7 +30,8 @@ choice before combining results. Do not invent a configured project.
 Inspect the available tool schemas; do not assume older argument shapes.
 
 1. Use `get_portfolio_review` for an open portfolio question or
-   `get_project_brief` for a named project. Keep the initial result bounded.
+   `get_project_brief` with `view: "compact"` for a named project. Keep the
+   initial result bounded. Follow a lead's evidence reference before quoting it.
 2. Use `get_project_map` when repository/package/site relationships matter.
    A shared project label does not establish a shared audience or funnel.
 3. Use `get_project_evidence` to verify a selected finding, resource or metric.
@@ -42,7 +43,14 @@ Inspect the available tool schemas; do not assume older argument shapes.
    Use a `reviewId` to retrieve a record's frozen evidence rather than silently
    substituting today's report.
 
-For date tools, use either `days` (optionally anchored by `to`) or explicit
+For a release, confirm the date from the owner's question or a recorded
+annotation. Call `get_release_review` with `projectId`, `releaseDate` and
+`days` per side. Inspect both evidence references. Separate a release marker
+from evidence of causation. If dates are incomplete, report when to recheck.
+For search reviews, distinguish overall search from its Google AI subset
+and inspect page breakdowns before recommending a title change.
+
+For ordinary date tools, use either `days` (optionally anchored by `to`) or explicit
 `from`/`to`. Do not combine a `reviewId` with date arguments. Follow returned
 pagination and revision fields when continuing an evidence read; restart a
 changed snapshot instead of mixing revisions. On a size limit, narrow the
@@ -88,10 +96,10 @@ Do not rank unrelated metrics into a universal project-health score. Explicitly
 say when the requested answer is not measured or cannot yet be established.
 
 For each proposed next check, name an existing exposed capability and the
-evidence it can inspect. If the check requires data outside Pulse, explicitly
+evidence it can inspect. If the check requires data outside Riscontro, explicitly
 label that data availability as unverified. First verify the provider supports
 the required dimension, historical window and account access; do not present
-the proposed analysis as already available. In particular, Pulse does not
+the proposed analysis as already available. In particular, Riscontro does not
 provide historical npm downloads by package version. Do not imply that this
 segmentation exists elsewhere without verifying it.
 

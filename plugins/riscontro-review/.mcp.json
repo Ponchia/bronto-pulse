@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "bronto-pulse": {
+    "riscontro": {
       "type": "stdio",
       "command": "node",
       "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/start-mcp.mjs"]

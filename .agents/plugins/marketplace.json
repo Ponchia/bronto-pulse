@@ -1,14 +1,14 @@
 {
-  "name": "bronto-pulse-local",
+  "name": "riscontro-local",
   "interface": {
-    "displayName": "Bronto Pulse local preview"
+    "displayName": "Riscontro local preview"
   },
   "plugins": [
     {
-      "name": "bronto-pulse-review",
+      "name": "riscontro-review",
       "source": {
         "source": "local",
-        "path": "./plugins/bronto-pulse-review"
+        "path": "./plugins/riscontro-review"
       },
       "policy": {
         "installation": "AVAILABLE",

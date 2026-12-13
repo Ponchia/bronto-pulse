@@ -91,10 +91,10 @@ provider credentials. CodeQL publishes only source-analysis findings.
 GitHub Actions in this repository validates code; it is not the deployment or
 collector scheduler. Do not put private analytics backups into public CI artifacts.
 
-For cron/systemd, invoke a one-shot `pulse sync --max-jobs 8 --rotate` with a
+For cron/systemd, invoke a one-shot `riscontro sync --max-jobs 8 --rotate` with a
 persistent database and secret environment. No timer is enabled automatically.
 GitHub scheduled workflows can be delayed or disabled for inactivity; monitor
-`pulse doctor` and do not rely on ephemeral Actions artifacts as durable history.
+`riscontro doctor` and do not rely on ephemeral Actions artifacts as durable history.
 
 ## Cold-start and authentication boundary
 
@@ -147,7 +147,7 @@ an owner-only Access policy to **all traffic** before enabling a route. Then set
 `PULSE_ACCESS_EMAILS` (a small comma-separated owner allowlist). These are public
 identity-validation settings, not bearer credentials.
 
-Pulse uses `jose` to verify the signed `Cf-Access-Jwt-Assertion` on every protected
+Riscontro uses `jose` to verify the signed `Cf-Access-Jwt-Assertion` on every protected
 request: RS256 signature, pinned issuer and audience, expiry, issued-at time,
 application-token type, owner email and exact request hostname. Public signing
 keys are fetched only from the pinned team certificate endpoint, without following

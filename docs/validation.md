@@ -12,7 +12,7 @@ There are three distinct claims:
    corrections and recovery and match the provider for comparable periods.
 
 Do not upgrade a claim just because a dashboard renders. `npm run check`
-proves compilation, source contracts and fixtures; `pulse probe` tests configured
+proves compilation, source contracts and fixtures; `riscontro probe` tests configured
 account access. One live collection is not a long-running reliability proof.
 
 Tests cover denied permission, malformed JSON, truncated pagination, invalid
@@ -54,7 +54,7 @@ Neither suite establishes access to a real provider account.
 
 ## Bounded provider probes
 
-`pulse probe` checks access without opening the installation database or publishing
+`riscontro probe` checks access without opening the installation database or publishing
 observations. By default each dataset uses its most recent completed source-local
 day: Pacific for Search Console, the configured site timezone for Plausible, and
 UTC for the remaining sources. An explicit window requires both `--from` and

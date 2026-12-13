@@ -2,7 +2,7 @@
 
 Lifecycle: current
 
-`pulse connectors --json` lists supported built-in sources, metric names,
+`riscontro connectors --json` lists supported built-in sources, metric names,
 group capabilities, auth modes and fixed endpoints **without loading a
 configuration, opening the database or making network requests**. A connected
 private dashboard can read `GET /api/v1/connectors` with the same access
@@ -92,8 +92,8 @@ alongside Search Console, GitHub and npm:
 ```
 
 This example creates neither a provider credential nor a scheduled job.
-Run offline `pulse validate` and `pulse plan`; then account-specific
-`pulse probe --resource ...` before a bounded `pulse sync`.
+Run offline `riscontro validate` and `riscontro plan`; then account-specific
+`riscontro probe --resource ...` before a bounded `riscontro sync`.
 Do not share private configuration files, runtime secrets, source responses,
 or query text in public issues/CI.
 

@@ -37,7 +37,7 @@ historically safe project configuration.
   no explicit website policies are supplied.
 
 - Once the owner explicitly binds separate analytics resources to one
-  website, Pulse may use its existing strict pageview comparison contract
+  website, Riscontro may use its existing strict pageview comparison contract
   to expose a descriptive alternative-minus-preferred difference. Only
   matching, complete, observed, non-sampled calendars and identical scopes
   qualify; otherwise the comparison is unavailable with a reason. The

@@ -2,7 +2,7 @@
 
 Lifecycle: current
 
-Pulse already uses the same transactional observation model through the
+Riscontro already uses the same transactional observation model through the
 SQLite and D1 drivers. Cloudflare Workers and D1 are **not** required to
 read recovered history on a self-hosted Node installation.
 
@@ -24,7 +24,7 @@ must never be accepted as an untrusted upload.
 
 ## Repeatable proof
 
-From a trusted Pulse checkout with Node 24+, SQLite CLI and gzip:
+From a trusted Riscontro checkout with Node 24+, SQLite CLI and gzip:
 
 ```sh
 npm ci
@@ -35,7 +35,7 @@ npm run test:d1:recovery -- /private/pulse-d1-YYYYMMDD.sql.gz
 The opt-in recovery script reads the archive, verifies its SHA-256 against
 an adjacent manifest when present, validates gzip, restores its SQL into a
 temporary SQLite database, checks SQLite integrity and foreign keys, then
-runs **real Pulse CLI** reporting/export/import against that recovery.
+runs **real Riscontro CLI** reporting/export/import against that recovery.
 It creates a second empty SQLite database from the portable archive and
 compares the same project/date window's cards, breakdowns, annotations,
 evidence flags, warnings and URL inspections. Neither file persists after
@@ -43,7 +43,7 @@ the check. It prints no source values, query text, tokens or private reports.
 
 The test takes the first configured project and a 28-day period ending at
 the latest published date. It refuses archives without a valid project or
-published dates. If the archive has more than Pulse's portable export
+published dates. If the archive has more than Riscontro's portable export
 limit of 100,000 published observations or inspections, export may be
 refused. In that case a complete, separately verified SQLite database
 backup is the more appropriate recovery vehicle; do not silently truncate.
@@ -61,7 +61,7 @@ ignoring errors. It checks `PRAGMA integrity_check` and
 `pragma_foreign_key_check` before reading reports.
 
 Raw SQL contains older superseded observations and runs, whereas
-`pulse export` intentionally produces the current portable published
+`riscontro export` intentionally produces the current portable published
 history and bounded recent run metadata. **Raw row counts can decrease**
 after export/import without losing the active published partitions.
 Report equality and referential integrity are the correct acceptance

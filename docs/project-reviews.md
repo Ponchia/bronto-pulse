@@ -2,7 +2,7 @@
 
 Lifecycle: current
 
-Start with a question about a project you maintain. Pulse keeps the repository,
+Start with a question about a project you maintain. Riscontro keeps the repository,
 package, website and search observations available for that review, together
 with their dates and limitations.
 
@@ -99,7 +99,7 @@ actions.
 ## Keep a conclusion when it helps
 
 A conclusion can stay in the owner's existing issue, PR or notes. To keep it
-in Pulse, write a private JSON input file outside Git. This example is a
+in Riscontro, write a private JSON input file outside Git. This example is a
 template: replace its project, dates, question and conclusion with the actual
 review.
 

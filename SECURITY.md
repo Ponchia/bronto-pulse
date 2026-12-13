@@ -2,7 +2,7 @@
 
 Treat provider credentials, private reports, page/query dimensions and database
 exports as sensitive. Do not file public issues with tokens, cookies or raw
-provider responses. Use [GitHub private vulnerability reporting](https://github.com/Ponchia/bronto-pulse/security/advisories/new)
+provider responses. Use [GitHub private vulnerability reporting](https://github.com/Ponchia/riscontro/security/advisories/new)
 for vulnerabilities. Include a minimal synthetic reproduction, affected commit
 and expected security boundary. Do not send production credentials, even privately.
 Ordinary support requests belong in the issue templates.

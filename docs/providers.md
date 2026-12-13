@@ -2,7 +2,7 @@
 
 Lifecycle: current
 
-Run `pulse probe --json` before activating a source. A fixture passing is not
+Run `riscontro probe --json` before activating a source. A fixture passing is not
 evidence that your account grants access. All collectors use a fixed HTTPS
 origin allowlist, bounded response sizes, three-attempt retry budgets and safe
 errors. Provider requests use manual redirect handling for Workers compatibility.
@@ -79,7 +79,7 @@ Grant that service-account identity access to the selected Search Console
 property separately; possessing a key does not grant property access. Keep the
 JSON in your secret manager and inject it into the process environment.
 
-Pulse validates the service-account type, signing email and PKCS8 RSA key
+Riscontro validates the service-account type, signing email and PKCS8 RSA key
 without a password. It signs an RS256 assertion with WebCrypto, requests only
 `webmasters.readonly`, and exchanges it at the fixed
 `https://oauth2.googleapis.com/token` endpoint. Supplied `token_uri`, scope and
@@ -116,7 +116,7 @@ Set `searchScope: "generativeAi"` on a **separate GSC resource** using `searchTy
 request and series. The AI resource gets a distinct identity and methodology,
 uses finalized data, and can collect daily totals plus optional page breakdowns.
 `collectQueries: true` is rejected; Google supplies neither query breakdowns nor
-position for this scope. Pulse emits no position metric or unavailable-position card.
+position for this scope. Riscontro emits no position metric or unavailable-position card.
 
 Google's AI scope is a **subset of overall performance**, so the scopes must never
 be added together. It measures the selected Google search surface, not ChatGPT,
@@ -150,8 +150,8 @@ and [query reference](https://developers.google.com/webmaster-tools/v1/searchana
 Create a private JSON array of 1–20 HTTPS URLs and run:
 
 ```sh
-pulse inspect --resource search --input /private/urls.json --out /private/inspections.json
-pulse report PROJECT --days 30 --format json --out /private/report.json
+riscontro inspect --resource search --input /private/urls.json --out /private/inspections.json
+riscontro report PROJECT --days 30 --format json --out /private/report.json
 ```
 
 Every URL must belong to the configured GSC property. URL-prefix properties
@@ -180,7 +180,7 @@ for indexing. See [Google's inspection reference](https://developers.google.com/
 ## Plausible Stats API v2 (hosted, reference adapter)
 
 A selected team-scoped Stats API key is required; hosted availability can
-depend on the Business plan. Pulse accepts only the exact
+depend on the Business plan. Riscontro accepts only the exact
 `https://plausible.io/api/v2/query` POST request, with the site ID and
 configured IANA reporting timezone. It reads daily pageviews and visitors
 and **explicitly excludes imported data**. No arbitrary provider URL, custom
@@ -191,7 +191,7 @@ Reference: [Plausible Stats API](https://plausible.io/docs/stats-api).
 
 ## Umami Cloud v3 (hosted, reference adapter)
 
-Use a Cloud API key for a selected website. Pulse calls only the
+Use a Cloud API key for a selected website. Riscontro calls only the
 read-only pageviews series under `https://api.umami.is/v1`, reporting
 separate daily pageviews and sessions in UTC. Umami sessions are
 provider-specific and do not identify verified independent people. It
@@ -207,7 +207,7 @@ third-party account. See [Connectors](connectors.md) for configuration.
 
 An instance the operator runs is a separate variant of each adapter. It needs
 an API key created on that instance, an exact hostname in the connection and
-a pinned address in the deployment environment. Pulse sends the same
+a pinned address in the deployment environment. Riscontro sends the same
 read-only daily query as the hosted variant, to `/api/v2/query` on Plausible
 Community Edition and `/api/websites/{id}/pageviews` on Umami. It performs no
 password login and reads no other endpoint.

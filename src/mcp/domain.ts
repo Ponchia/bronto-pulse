@@ -11,7 +11,8 @@ import { reportRevision } from '../report-revision.js';
 import { ownerReview } from '../review.js';
 import type { Store } from '../storage/store.js';
 import { doctor } from '../sync.js';
-import { reportRange, type DateRange } from '../time.js';
+import { addDays, day, reportRange, type DateRange } from '../time.js';
+import { compareRelease } from './release.js';
 
 export { reportRevision } from '../report-revision.js';
 
@@ -178,11 +179,58 @@ export async function portfolioReview(context: PulseMcpContext, input: WindowInp
 }
 export async function projectSummary(
   context: PulseMcpContext,
-  input: WindowInput & { projectId: string; limit?: number },
+  input: WindowInput & { projectId: string; limit?: number; view?: 'compact' | 'full' },
 ) {
   const report = await readReport(context, input.projectId, reportRange(input, clock(context)));
-  const brief = projectBrief(report, input.limit ?? 10, report.resources);
   const revision = await reportRevision(report);
+  if (input.view === 'compact') {
+    const ref = evidenceRef(report, revision);
+    const investigation = investigateProject(report, input.limit ?? 3, report.resources);
+    const leads = investigation.findings.map((finding) => {
+      const source = finding.evidence[0];
+      const card = source?.seriesKey
+        ? report.cards.find((c) => c.key === source.seriesKey)
+        : undefined;
+      return {
+        reason: finding.reason,
+        summary: finding.summary,
+        state: finding.evidenceState,
+        limitations: finding.limitations,
+        nextCheck: finding.nextChecks[0] ?? null,
+        source: source
+          ? {
+              resourceId: source.resourceId,
+              metric: source.metric,
+              window: source.window,
+              timezone: card?.timezone ?? null,
+              coverage: card?.coverage.status ?? null,
+              lastCollected: card?.latestCollectedAt ?? null,
+            }
+          : null,
+        additionalSources: Math.max(0, finding.evidence.length - 1) + finding.omittedEvidence,
+        evidenceRef: { tool: ref.tool, arguments: { ...ref.arguments, findingId: finding.id } },
+      };
+    });
+    return envelope(context, {
+      view: 'compact',
+      project: report.project,
+      window: report.window,
+      leads,
+      omittedLeads: investigation.omittedFindings,
+      coverage: {
+        series: report.cards.length,
+        complete: report.cards.filter((c) => c.coverage.status === 'complete').length,
+        unavailable: report.cards.filter((c) => c.coverage.status === 'unavailable').length,
+      },
+      warnings: report.warnings.slice(0, 3),
+      omittedWarnings: Math.max(0, report.warnings.length - 3),
+      evidenceRef: ref,
+      guidance: leads.length
+        ? investigation.limitation
+        : 'No lead surfaced. Check collection health and coverage before drawing conclusions.',
+    });
+  }
+  const brief = projectBrief(report, input.limit ?? 10, report.resources);
   const { resources: _resources, annotations, ...summary } = brief;
   return envelope(context, {
     brief: {
@@ -204,6 +252,51 @@ export async function projectSummary(
     omittedCoverageSeries: Math.max(0, report.cards.length - (input.limit ?? 10)),
     inspectionCount: report.inspections.length,
     snapshotKind: 'current',
+  });
+}
+export async function releaseReview(
+  context: PulseMcpContext,
+  input: PageInput & {
+    projectId: string;
+    releaseDate: string;
+    days?: number;
+    resourceId?: string;
+    metric?: string;
+  },
+) {
+  const count = input.days ?? 7;
+  const date = input.releaseDate;
+  const now = clock(context);
+  const frozen = { ...context, now };
+  if (input.resourceId) resource(context, input.resourceId, input.projectId);
+  let left: DateRange, right: DateRange;
+  try {
+    left = { from: day(addDays(date, -count)), to: day(addDays(date, -1)) };
+    right = { from: day(addDays(date, 1)), to: day(addDays(date, count)) };
+  } catch {
+    throw new McpReadError(
+      'INVALID_ARGUMENTS',
+      'Release windows must use four-digit calendar years.',
+    );
+  }
+  const before = await readReport(frozen, input.projectId, left);
+  const after = await readReport(frozen, input.projectId, right);
+  const describe = async (report: ProjectReport) => ({
+    ...report.window,
+    evidenceRef: evidenceRef(report, await reportRevision(report)),
+    warnings: report.warnings.slice(0, 3),
+    omittedWarnings: Math.max(0, report.warnings.length - 3),
+  });
+  const rows = compareRelease(before, after, now, input);
+  return envelope(frozen, {
+    project: before.project,
+    releaseDate: date,
+    daysPerSide: count,
+    before: await describe(before),
+    after: await describe(after),
+    comparisons: page(rows, input),
+    guidance:
+      'Exclude the release day. Each row uses its own source calendar and unit. Do not sum providers or Google AI with overall search. A change does not establish a release effect. Check collection health for missing or stale dates.',
   });
 }
 export async function projectEvidence(context: PulseMcpContext, input: EvidenceInput) {
