@@ -75,7 +75,7 @@ function resource(context: PulseMcpContext, resourceId: string, projectId?: stri
   )
     throw new McpReadError('NOT_FOUND', 'Resource was not found in this project or installation.');
 }
-function envelope(context: PulseMcpContext, result: Record<string, unknown>) {
+function envelope<T extends Record<string, unknown>>(context: PulseMcpContext, result: T) {
   return {
     schemaVersion: 1,
     access: 'installation-owner',

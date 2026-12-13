@@ -217,6 +217,13 @@ tag to bootstrap a different package.
 
 ### Registry listing for the local server
 
+The [public website](https://ponchia.github.io/riscontro/) pins the last
+verified public release in `site/published.json`. Update that pin **after**
+checking both registries. A source version bump alone must never advertise
+an unavailable package. Run `npm run build && npm run site:check` to generate
+and check the static artifact. Serve `artifacts/` locally and visit
+`/riscontro/`. The public build uses only in-memory synthetic data.
+
 The official MCP Registry publishes a package reference. The installation runs
 `riscontro mcp --demo` over stdio. Keep the public manifest free of deployment
 URLs, private paths, headers and credentials. Before release, keep the server

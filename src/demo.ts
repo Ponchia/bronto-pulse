@@ -163,6 +163,11 @@ export function evidenceDemoConfig(): Config {
 }
 export type DemoScenario = 'portfolio' | 'evidence';
 
+/** Shared by the seeded annotation and the in-memory release walkthrough. */
+export function demoReleaseDate(now: Date) {
+  return addDays(dateInZone(now), -20);
+}
+
 export async function seedDemo(
   store: Store,
   now = new Date(),
@@ -347,7 +352,7 @@ export async function seedDemo(
   const release = {
     id: 'demo-release-ui',
     resourceId: 'ui-repo',
-    date: addDays(from, 40),
+    date: demoReleaseDate(now),
     title: 'v0.3.0 release (synthetic)',
     kind: 'release' as const,
   };

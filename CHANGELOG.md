@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Compare complete before/after windows from the CLI with `release-review`.
+  The in-memory demo needs no database file or provider credentials.
+- Add the [public guides](https://ponchia.github.io/riscontro/), an interactive
+  release example built from synthetic data, and updated package metadata.
+
 ## 0.2.0-beta.4 — Riscontro
 
 - Install `@ponchia/riscontro` and use the `riscontro` command. The new

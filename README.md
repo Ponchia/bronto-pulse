@@ -1,5 +1,11 @@
 # Riscontro
 
+[Website](https://ponchia.github.io/riscontro/) ·
+[CLI guide](https://ponchia.github.io/riscontro/cli/) ·
+[npm](https://www.npmjs.com/package/@ponchia/riscontro) ·
+[Official MCP Registry](https://registry.modelcontextprotocol.io/?q=riscontro) ·
+[Documentation](docs/README.md)
+
 **What changed after you shipped?**
 
 Review a release across GitHub, npm and your website from a local CLI,
@@ -11,6 +17,17 @@ different calendar. Ask which numbers can be compared before deciding what
 to change. The included demo lets you try that question with fictional data.
 
 MIT licensed · Local or self-hosted · Node.js 24.15+ · Public beta
+
+**Try it in an empty directory** with Node.js 24.15 or newer. Open the
+loopback URL printed by the CLI and enter its session token there.
+The dashboard uses synthetic data and creates local files in `.pulse/`.
+
+```sh
+npx -y @ponchia/riscontro@0.2.0-beta.4 demo --scenario evidence --serve
+```
+
+Or [inspect the two seven-day windows online](https://ponchia.github.io/riscontro/release-review/).
+The worked example shows how missing days affect a comparison.
 
 **Upgrading from Bronto Pulse?** The new package is `@ponchia/riscontro`.
 Replace the CLI command with `riscontro`. Keep your existing `pulse.config.json`,
@@ -76,6 +93,22 @@ You can add `--repository owner/repo` at initialization. See the
 and how to connect an assistant after collection.
 
 ## Run the complete demo
+
+In the current **source checkout**, `npm run build` also provides a read-only
+release comparison without an MCP client. The following commands are for the
+source build and will ship in the next npm release.
+
+```sh
+npm ci
+npm run build
+node dist/cli.js release-review --demo --metric github.views
+node dist/cli.js release-review --demo --metric npm.downloads --json
+```
+
+For collected data use `release-review PROJECT --date YYYY-MM-DD --db FILE`.
+Choose 1–90 days per side with `--days` (default 7). The report excludes
+release day. JSON includes both evidence references and reasons for any
+withheld results.
 
 Requires Node.js 24.15 or newer (24.x recommended). Local storage uses
 `node:sqlite`; no native npm database addon or external database is required.

@@ -4,7 +4,7 @@
   "title": "Riscontro",
   "description": "Review GitHub, npm, search and site trends locally. Starts with a read-only synthetic demo.",
   "repository": { "url": "https://github.com/Ponchia/riscontro", "source": "github" },
-  "websiteUrl": "https://github.com/Ponchia/riscontro/blob/main/docs/agent-review.md",
+  "websiteUrl": "https://ponchia.github.io/riscontro/mcp/",
   "version": "0.2.0-beta.4",
   "packages": [
     {

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+<rect width="1200" height="630" fill="#f8f7ef"/>
+<g fill="#132f2b" font-family="Liberation Serif">
+  <text x="74" y="106" font-size="54" font-weight="bold">Riscontro</text>
+  <text x="71" y="288" font-size="82">What changed</text>
+  <text x="71" y="383" font-size="82" font-style="italic" fill="#006654">after you shipped?</text>
+</g>
+<g fill="#006654" font-family="Liberation Mono" font-size="26">
+  <text x="76" y="539">Local project analytics  /  CLI + MCP</text>
+</g>
+<path d="M75 143 H1125 M75 474 H1125" stroke="#bbc9c1" stroke-width="2"/>
+<path d="M744 404 H1124 M744 313 H1124 M744 222 H1124" stroke="#bbc9c1" stroke-dasharray="5 6" stroke-width="2"/>
+<path stroke="#92b2a7" stroke-width="16" d="M753 404v-91 M777 404v-56 M801 404v-88 M825 404v-109 M849 404v-67 M873 404v-67 M897 404v-109"/>
+<path stroke="#006654" stroke-width="16" d="M970 404v-105 M994 404v-140 M1018 404v-158 M1042 404v-116 M1066 404v-116 M1090 404v-158 M1114 404v-140"/>
+<path d="M934 216V410" stroke="#bb4a24" stroke-dasharray="6 6" stroke-width="3"/><circle cx="934" cy="216" r="7" fill="#bb4a24"/>
+</svg>

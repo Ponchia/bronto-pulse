@@ -17,9 +17,10 @@ import { validateReviewInput } from './review-record.js';
 import { sync, doctor, probe, MAX_PROBE_DAYS } from './sync.js';
 import { collectReconciliation } from './reconcile.js';
 import { projectReport, portfolio, markdownReport } from './report.js';
-import { seedDemo, type DemoScenario } from './demo.js';
+import { demoReleaseDate, seedDemo, type DemoScenario } from './demo.js';
+import { McpReadError, releaseReview } from './mcp/domain.js';
 import { startServer } from './server.js';
-import { dateInZone, reportRange, range } from './time.js';
+import { dateInZone, day, reportRange, range } from './time.js';
 import { planCollection, markdownPlan } from './plan.js';
 import { projectBrief, markdownBrief } from './brief.js';
 import { ownerReview, markdownReview } from './review.js';
@@ -56,6 +57,9 @@ riscontro doctor                         Check coverage, freshness and credentia
 riscontro report PROJECT [--days 30]      Source-aware report; --format json|markdown|csv
 riscontro brief [PROJECT]                Evidence-based summary; omitting ID covers portfolio
 riscontro review [--days 30]              Read-only portfolio agenda and next checks
+riscontro release-review --demo          Compare two synthetic weeks in memory
+riscontro release-review PROJECT --date YYYY-MM-DD [--days 7] [--metric github.views] [--json]
+                                         Compare 1–90 complete days either side, excluding release day
 riscontro review-record --input FILE    Save an explicit conclusion with a frozen evidence snapshot
 riscontro review-history PROJECT        Read past conclusions; --review-id ID retrieves frozen evidence
 riscontro mcp --demo                    Try read-only MCP with synthetic data in memory
@@ -142,6 +146,7 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
       'public-origin': { type: 'string' },
       title: { type: 'string' },
       date: { type: 'string' },
+      metric: { type: 'string' },
       serve: { type: 'boolean' },
       scenario: { type: 'string' },
       help: { type: 'boolean' },
@@ -452,7 +457,8 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
       store.driver.close?.();
     }
   }
-  if (command === 'mcp' || command === 'mcp-config') {
+  if (command === 'mcp' || command === 'mcp-config' || command === 'release-review') {
+    if (command === 'release-review' && v.date) day(v.date);
     let driver: SqliteDriver;
     try {
       driver = v.demo ? new SqliteDriver(':memory:') : new SqliteDriver(dbPath, { readOnly: true });
@@ -460,8 +466,8 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
       throw new PulseError(
         'UNAVAILABLE',
         v.demo
-          ? 'Could not start the in-memory MCP demo.'
-          : 'Cannot open the Riscontro database read-only. Check --db and file permissions. Run riscontro sync separately to collect data, or try riscontro mcp --demo without an account.',
+          ? 'Could not start the in-memory demo.'
+          : `Cannot open the Riscontro database read-only. Check --db and file permissions. Run riscontro sync separately to collect data, or try riscontro ${command} --demo without an account.`,
       );
     }
     const store = new Store(driver);
@@ -472,18 +478,52 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
         driver.database.exec('PRAGMA query_only=ON');
       }
       if ((await store.getSetting('schema_version')) !== '1')
-        throw new PulseError('SCHEMA', 'MCP requires an existing supported database.');
+        throw new PulseError('SCHEMA', 'Read-only access requires an existing supported database.');
       const config = await store.getConfig();
       if (!config)
         throw new PulseError(
           'CONFIG',
-          'MCP requires an existing registered database. Run an explicit setup or collection first.',
+          'Read-only access requires an existing registered database. Run an explicit setup or collection first.',
         );
       if (v.config && JSON.stringify(await configFrom(configPath)) !== JSON.stringify(config))
         throw new PulseError(
           'CONFLICT',
-          'MCP configuration differs from the registered database. Reconcile it explicitly before serving evidence.',
+          'Configuration differs from the registered database. Reconcile it explicitly before reading evidence.',
         );
+      if (command === 'release-review') {
+        const projectId = positionals[1] ?? 'bronto-ui';
+        const result = await releaseReview(
+          { config, store, now },
+          {
+            projectId,
+            releaseDate: v.date ?? demoReleaseDate(now),
+            days: numeric(v.days, 7),
+            metric: v.metric,
+            resourceId: v.resource,
+            limit: Number.MAX_SAFE_INTEGER,
+          },
+        );
+        driver.close();
+        if (v.json) console.log(JSON.stringify(result, null, 2));
+        else {
+          console.log(
+            `${result.demo ? 'SYNTHETIC DEMO · ' : ''}${projectId} · release ${result.releaseDate}`,
+          );
+          console.log(
+            `${result.before.from} to ${result.before.to}  →  ${result.after.from} to ${result.after.to}`,
+          );
+          if (!result.comparisons.total) console.log('No series matched this selection.');
+          for (const row of result.comparisons.items) {
+            const change = row.absoluteChange;
+            const delta = change === null ? row.reason : `${change > 0 ? '+' : ''}${change}`;
+            console.log(
+              `${row.resourceId} / ${row.metric}  ${row.before.value ?? '—'} → ${row.after.value ?? '—'}  (${delta})`,
+            );
+          }
+          console.log(result.guidance);
+        }
+        return 0;
+      }
       if (command === 'mcp-config') {
         const cli = fileURLToPath(import.meta.url);
         if (!cli.endsWith('.js'))
@@ -523,10 +563,12 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
       return 0;
     } catch (error) {
       store.driver.close?.();
+      if (error instanceof McpReadError)
+        throw new PulseError(error.code === 'NOT_FOUND' ? 'NOT_FOUND' : 'CONFIG', error.message);
       if (error instanceof PulseError) throw error;
       throw new PulseError(
         'UNAVAILABLE',
-        'Check the Riscontro SQLite database and schema with riscontro doctor, or try riscontro mcp --demo. No provider data was fetched.',
+        `Check the Riscontro SQLite database and schema with riscontro doctor, or try riscontro ${command} --demo. No provider data was fetched.`,
       );
     }
   }
