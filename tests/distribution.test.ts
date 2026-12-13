@@ -40,12 +40,13 @@ test('public registries and Helm assets survive collection and preserve daily vs
     requests.push(url);
     assert.equal(new Headers(init?.headers).get('authorization'), null);
     assert.equal(init?.redirect, 'manual');
-    if (url.endsWith('/views'))
+    if (url === `https://artifacthub.io/api/v1/packages/${packageId}/views`)
       return Response.json({ '1.0.0': { '2026-10-12': 3 }, '1.1.0': { '2026-10-12': 2 } });
-    if (url.endsWith('/stars')) return Response.json({ stars: 8 });
-    if (url.includes('hub.docker.com'))
+    if (url === `https://artifacthub.io/api/v1/packages/${packageId}/stars`)
+      return Response.json({ stars: 8 });
+    if (url === 'https://hub.docker.com/v2/namespaces/example/repositories/chart')
       return Response.json({ namespace: 'example', name: 'chart', pull_count: 34, star_count: 2 });
-    if (url.includes('pypistats.org'))
+    if (url === 'https://pypistats.org/api/packages/sample-library/overall?mirrors=false')
       return Response.json({
         package: 'Sample_Library',
         type: 'overall_downloads',
@@ -54,7 +55,7 @@ test('public registries and Helm assets survive collection and preserve daily vs
           { date: '2026-10-13', downloads: 4, category: 'without_mirrors' },
         ],
       });
-    if (url.endsWith('/last-week'))
+    if (url === 'https://api.npmjs.org/versions/%40example%2Fchart/last-week')
       return Response.json({ package: '@example/chart', downloads: { '1.0.0': 9, '2.0.0': 20 } });
     if (url.includes('/downloads/range/'))
       return Response.json({
