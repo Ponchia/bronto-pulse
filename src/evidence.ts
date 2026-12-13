@@ -16,13 +16,25 @@ export function metricEvidenceClass(metric: string): EvidenceClass {
   if (
     [
       'npm.downloads',
+      'npm.version_downloads_7d',
+      'pypi.downloads',
+      'dockerhub.pulls',
       'github.clones',
       'github.unique_cloners',
       'github.release_downloads',
     ].includes(metric)
   )
     return 'distribution';
-  if (['github.stars', 'github.forks'].includes(metric)) return 'interest';
+  if (
+    [
+      'github.stars',
+      'github.forks',
+      'github.subscribers',
+      'artifacthub.stars',
+      'dockerhub.stars',
+    ].includes(metric)
+  )
+    return 'interest';
   if (metric === 'github.open_issues' || BING_CRAWL_METRIC_KEYS.includes(metric))
     return 'maintenance';
   if (metric.startsWith('sense6.') || metric === 'matomo.events') return 'activity';
@@ -32,6 +44,7 @@ export function metricEvidenceClass(metric: string): EvidenceClass {
     metric.startsWith('bing.') ||
     [
       'github.views',
+      'artifacthub.views',
       'github.unique_viewers',
       'github.referral_views',
       'github.path_views',

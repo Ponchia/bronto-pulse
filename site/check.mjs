@@ -9,7 +9,7 @@ const { version } = JSON.parse(await read('../../site/published.json'));
 const root = 'https://ponchia.github.io/riscontro/';
 assert.equal(pkg.homepage, root);
 assert.equal(server.websiteUrl, root + 'mcp/');
-const routes = ['', 'cli/', 'mcp/', 'release-review/'];
+const routes = ['', 'sources/', 'cli/', 'mcp/', 'release-review/'];
 const canonical = routes.map((page) => root + page);
 const files = routes
   .map((route) => route + 'index.html')

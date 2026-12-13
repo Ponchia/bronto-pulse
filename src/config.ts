@@ -1,5 +1,5 @@
 import * as z from 'zod/mini';
-import { groups } from './collectors/context.js';
+import { groups, isCurrentOnly } from './collectors/context.js';
 import { PulseError } from './errors.js';
 import { day, addDays } from './time.js';
 import {
@@ -96,12 +96,22 @@ const publicSiteUrl = z.string().check(
     }
   }),
 );
+export const artifactPackageId = z
+  .string()
+  .check(z.regex(/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/));
+export const pypiName = z.string().check(z.maxLength(128), z.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/));
+export const dockerRepository = z
+  .string()
+  .check(z.maxLength(255), z.regex(/^[a-z0-9]+(?:[._-][a-z0-9]+)*\/[a-z0-9]+(?:[._-][a-z0-9]+)*$/));
 const resource = z.discriminatedUnion('provider', [
   z.strictObject({
     ...common,
     provider: z.literal('github'),
     repository: z.string().check(z.regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/)),
     repositoryId: z.optional(z.int().check(z.gt(0))),
+    helmChart: z.optional(
+      z.string().check(z.maxLength(100), z.regex(/^[a-z0-9]+(?:[._-][a-z0-9]+)*$/)),
+    ),
     groups: z._default(
       z
         .array(z.enum(['repository', 'views', 'clones', 'referrers', 'paths', 'releases']))
@@ -113,7 +123,24 @@ const resource = z.discriminatedUnion('provider', [
     ...common,
     provider: z.literal('npm'),
     package: z.string().check(z.maxLength(214), z.regex(/^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/)),
+    collectVersions: z.optional(z.boolean()),
     history,
+  }),
+  z.strictObject({
+    ...common,
+    provider: z.literal('artifacthub'),
+    packageId: artifactPackageId,
+    groups: z._default(z.array(z.enum(['views', 'stars'])).check(z.minLength(1), z.maxLength(2)), [
+      'views',
+      'stars',
+    ]),
+  }),
+  z.strictObject({ ...common, provider: z.literal('dockerhub'), repository: dockerRepository }),
+  z.strictObject({
+    ...common,
+    provider: z.literal('pypi'),
+    package: pypiName,
+    refreshHours: z._default(z.int().check(z.gte(24), z.lte(720)), 24),
   }),
   z.strictObject({
     ...common,
@@ -409,14 +436,24 @@ export function parseConfig(input: unknown): Config {
         );
     }
   for (const r of c.resources) {
+    if (r.provider === 'github' && r.helmChart && !r.groups.includes('releases'))
+      throw new PulseError('CONFIG', 'A Helm chart requires GitHub release assets.');
+    if (r.provider === 'pypi' && (r.refreshHoursByGroup?.downloads ?? 24) < 24)
+      throw new PulseError(
+        'CONFIG',
+        'PyPI Stats updates daily. Use at least 24 hours between scheduled reads.',
+      );
     if (r.provider === 'gsc' && r.searchScope === 'generativeAi') {
       if (!['web', 'discover'].includes(r.searchType))
         throw new PulseError('CONFIG', 'Generative AI scope requires web or discover search.');
       if (r.collectQueries)
         throw new PulseError('CONFIG', 'Generative AI scope does not support query collection.');
     }
-    if (r.provider === 'npm' && r.connection)
-      throw new PulseError('CONFIG', 'npm downloads must not receive private credentials.');
+    if (['npm', 'artifacthub', 'pypi', 'dockerhub'].includes(r.provider) && r.connection)
+      throw new PulseError(
+        'CONFIG',
+        'Public package sources must not receive private credentials.',
+      );
     if (['plausible', 'umami', 'matomo', 'bing'].includes(r.provider) && !r.connection)
       throw new PulseError(
         'AUTH',
@@ -485,9 +522,7 @@ export function parseConfig(input: unknown): Config {
       );
     if (
       Object.keys(r.lookbackDaysByGroup ?? {}).some(
-        (name) =>
-          !groups(r).includes(name) ||
-          (r.provider === 'github' && !['views', 'clones'].includes(name)),
+        (name) => !groups(r).includes(name) || isCurrentOnly(r, name),
       )
     )
       throw new PulseError(
@@ -767,6 +802,12 @@ export function resourceIdentity(r: Resource, connections?: readonly Connection[
       return `github:${r.repositoryId ?? r.repository.toLowerCase()}`;
     case 'npm':
       return `npm:${r.package}`;
+    case 'pypi':
+      return `pypi:${r.package}`;
+    case 'dockerhub':
+      return `dockerhub:${r.repository}`;
+    case 'artifacthub':
+      return `artifacthub:${r.packageId}`;
     case 'cloudflare':
       return `cloudflare:${r.accountId}:${r.siteTag}`;
     case 'gsc':

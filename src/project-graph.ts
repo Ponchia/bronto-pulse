@@ -78,6 +78,9 @@ const LIMITATION =
 const KINDS: Record<Provider, ResourceKind> = {
   github: 'repository',
   npm: 'package',
+  artifacthub: 'package',
+  pypi: 'package',
+  dockerhub: 'package',
   cloudflare: 'website_analytics',
   plausible: 'website_analytics',
   umami: 'website_analytics',
@@ -104,6 +107,11 @@ function identity(resource: Resource): GraphIdentity {
         value: resource.repository,
         basis: resource.repositoryId === undefined ? 'config_declared' : 'config_pinned_id',
       };
+    case 'artifacthub':
+      return { type: 'package', value: resource.packageId, basis: 'config_declared' };
+    case 'dockerhub':
+      return { type: 'package', value: resource.repository, basis: 'config_declared' };
+    case 'pypi':
     case 'npm':
       return { type: 'package', value: resource.package, basis: 'config_declared' };
     case 'cloudflare':

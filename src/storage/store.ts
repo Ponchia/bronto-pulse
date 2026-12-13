@@ -433,7 +433,20 @@ export class Store {
       },
       {
         sql: `INSERT INTO partitions(resource_id,group_id,day,run_id) SELECT ?,?,value,? FROM json_each(?) WHERE EXISTS(SELECT 1 FROM runs WHERE id=? AND status='success') ON CONFLICT(resource_id,group_id,day) DO UPDATE SET run_id=excluded.run_id`,
-        params: [resource.id, group, id, json(days(data.range)), id],
+        // These registries return sparse fixed feeds and cannot confirm the
+        // absence of an older bucket. Replace only explicitly returned days.
+        params: [
+          resource.id,
+          group,
+          id,
+          json(
+            resource.provider === 'pypi' ||
+              (resource.provider === 'artifacthub' && group === 'views')
+              ? [...new Set(data.observations.map((o) => o.to))]
+              : days(data.range),
+          ),
+          id,
+        ],
       },
     ];
     if (data.identity)

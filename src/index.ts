@@ -7,6 +7,7 @@ export { D1Driver } from './storage/driver.js';
 export type { SqlDriver, D1Like } from './storage/driver.js';
 export { sync, probe, doctor } from './sync.js';
 export { projectReport, portfolio, markdownReport } from './report.js';
+export { channelReview, formatChannels } from './channels.js';
 export { handle } from './api/handler.js';
 export { PulseError } from './errors.js';
 

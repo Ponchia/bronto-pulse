@@ -12,13 +12,30 @@ export interface CollectContext {
   window: DateRange;
   bindings?: AggregateBindings;
 }
+export function isPublicRegistry(r: Resource) {
+  return ['npm', 'pypi', 'artifacthub', 'dockerhub'].includes(r.provider);
+}
+/** Only sources with a bounded current observation, never historical backfills. */
+export function isCurrentOnly(r: Resource, group: string) {
+  return (
+    (r.provider === 'github' && ['repository', 'releases', 'referrers', 'paths'].includes(group)) ||
+    (r.provider === 'npm' && group === 'versions') ||
+    r.provider === 'dockerhub' ||
+    (r.provider === 'artifacthub' && group === 'stars')
+  );
+}
 export function groups(r: Resource): string[] {
   switch (r.provider) {
     case 'github':
+    case 'artifacthub':
     case 'cloudflare':
     case 'matomo':
       return r.groups;
     case 'npm':
+      return r.collectVersions ? ['downloads', 'versions'] : ['downloads'];
+    case 'dockerhub':
+      return ['repository'];
+    case 'pypi':
       return ['downloads'];
     case 'gsc':
       return [

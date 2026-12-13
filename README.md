@@ -23,7 +23,7 @@ loopback URL printed by the CLI and enter its session token there.
 The dashboard uses synthetic data and creates local files in `.pulse/`.
 
 ```sh
-npx -y @ponchia/riscontro@0.2.0-beta.4 demo --scenario evidence --serve
+npx -y @ponchia/riscontro@0.2.0-beta.5 demo --scenario evidence --serve
 ```
 
 Or [inspect the two seven-day windows online](https://ponchia.github.io/riscontro/release-review/).
@@ -44,7 +44,7 @@ keys, database file or background collection.
   "mcpServers": {
     "riscontro": {
       "command": "npx",
-      "args": ["-y", "@ponchia/riscontro@0.2.0-beta.4", "mcp", "--demo"]
+      "args": ["-y", "@ponchia/riscontro@0.2.0-beta.5", "mcp", "--demo"]
     }
   }
 }
@@ -66,7 +66,7 @@ whole installation. You choose the client, database and collection schedule.
 To use the CLI and library in a project, start with the pinned beta.
 
 ```sh
-npm install --save-exact @ponchia/riscontro@0.2.0-beta.4
+npm install --save-exact @ponchia/riscontro@0.2.0-beta.5
 npx riscontro demo --scenario evidence
 npx riscontro mcp-config --db .pulse/demo-evidence.db
 ```
@@ -94,15 +94,13 @@ and how to connect an assistant after collection.
 
 ## Run the complete demo
 
-In the current **source checkout**, `npm run build` also provides a read-only
-release comparison without an MCP client. The following commands are for the
-source build and will ship in the next npm release.
+The CLI in beta.5 includes read-only release comparisons and source reviews.
+Run the two examples in memory without an MCP client or provider credentials.
 
 ```sh
-npm ci
-npm run build
-node dist/cli.js release-review --demo --metric github.views
-node dist/cli.js release-review --demo --metric npm.downloads --json
+npx riscontro release-review --demo --metric github.views
+npx riscontro channels bronto-ui --demo
+npx riscontro channels personal --demo --json
 ```
 
 For collected data use `release-review PROJECT --date YYYY-MM-DD --db FILE`.
@@ -181,6 +179,13 @@ persistence without using real provider credentials or changing production.
 
 ## Connector discovery and external analytics
 
+The [source guide](https://ponchia.github.io/riscontro/sources/) explains
+what a listing view, archive download or registry pull can tell you. Start
+with `riscontro init --project my-lib --package @example/my-lib --npm-versions`
+or [configure multiple registries and search properties](docs/connectors.md).
+`riscontro channels my-lib` keeps daily totals, snapshots and their coverage
+separate. Existing projects keep their current collection scope.
+
 Run `riscontro connectors --json` to inspect the curated built-in source catalog.
 The reference Plausible Stats v2 and Umami Cloud v3 adapters retrieve
 provider-native daily aggregate measurements without adding visitor tracking.
@@ -252,16 +257,22 @@ with independent owners; the maintainer's own use is not that validation.
 
 ## Implemented capabilities
 
-| Area           | Behavior                                                                                                                                                                 |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| GitHub         | Daily views/clones, non-additive uniques, top-ten rolling referrers/paths, stars/forks snapshots, release annotations and asset totals                                   |
-| npm            | Daily scoped or unscoped package downloads, bounded historical chunks, response-window validation                                                                        |
-| Cloudflare     | Account RUM totals, page attribution, referrer groups, performance/CWV adapters with sampling and no-sample semantics; capabilities must be tested for your account      |
-| Search Console | Separate totals/page/query scopes, bounded pagination, Pacific dates, partial-data metadata, weighted CTR/position, OAuth refresh                                        |
-| Sense6         | Optional fixed aggregate-only D1 query; no arbitrary SQL, participant or result reads                                                                                    |
-| Storage        | SQLite and D1 drivers, fenced leases, staged atomic publication, coverage, run history, portable private export/import                                                   |
-| Interfaces     | CLI, authenticated read-only API and MCP, Codex/Claude review plugin, dashboard, portfolio review with next checks, private review history and JSON/Markdown/CSV reports |
-| Deployment     | Local process, container, or bounded scheduled Cloudflare Worker with D1 and private assets                                                                              |
+| Area                        | Behavior                                                                                                                                                                 |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| GitHub                      | Views, clones, unique counts, top-ten referrals and paths, stars, forks, watchers and downloads per release asset, including named Helm charts                           |
+| npm                         | Daily package downloads and optional seven-day counters per published version                                                                                            |
+| Artifact Hub                | Daily listing views across versions and current package stars                                                                                                            |
+| PyPI Stats                  | Daily Python package downloads excluding known mirrors                                                                                                                   |
+| Docker Hub                  | Current public repository pull and star counters                                                                                                                         |
+| Bing Webmaster Tools        | Search performance, optional pages and queries, crawl health and indexed inventory                                                                                       |
+| Google AI                   | Optional Search Console subset with its own identity, reported separately from overall search                                                                            |
+| Matomo, Plausible and Umami | Website activity with source-specific dates, access and comparison rules                                                                                                 |
+| Cloudflare                  | Account RUM totals, page attribution, referrer groups, performance/CWV adapters with sampling and no-sample semantics; capabilities must be tested for your account      |
+| Search Console              | Separate totals/page/query scopes, bounded pagination, Pacific dates, partial-data metadata, weighted CTR/position, OAuth refresh                                        |
+| Sense6                      | Optional fixed aggregate-only D1 query; no arbitrary SQL, participant or result reads                                                                                    |
+| Storage                     | SQLite and D1 drivers, fenced leases, staged atomic publication, coverage, run history, portable private export/import                                                   |
+| Interfaces                  | CLI, authenticated read-only API and MCP, Codex/Claude review plugin, dashboard, portfolio review with next checks, private review history and JSON/Markdown/CSV reports |
+| Deployment                  | Local process, container, or bounded scheduled Cloudflare Worker with D1 and private assets                                                                              |
 
 Provider adapters are integration-tested with strict fixtures. Live account
 validation is distinct from a passing fixture test. No provider token or Google

@@ -5,12 +5,12 @@
   "description": "Review GitHub, npm, search and site trends locally. Starts with a read-only synthetic demo.",
   "repository": { "url": "https://github.com/Ponchia/riscontro", "source": "github" },
   "websiteUrl": "https://ponchia.github.io/riscontro/mcp/",
-  "version": "0.2.0-beta.4",
+  "version": "0.2.0-beta.5",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@ponchia/riscontro",
-      "version": "0.2.0-beta.4",
+      "version": "0.2.0-beta.5",
       "transport": { "type": "stdio" },
       "packageArguments": [
         { "type": "positional", "value": "mcp" },

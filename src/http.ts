@@ -4,6 +4,9 @@ export type Fetcher = (input: RequestInfo | URL, init?: RequestInit) => Promise<
 const ORIGINS = new Set([
   'https://api.github.com',
   'https://api.npmjs.org',
+  'https://pypistats.org',
+  'https://artifacthub.io',
+  'https://hub.docker.com',
   'https://registry.npmjs.org',
   'https://api.cloudflare.com',
   'https://www.googleapis.com',
@@ -63,6 +66,32 @@ export class HttpClient {
     const target = new URL(url);
     if (!ORIGINS.has(target.origin) || target.username || target.password)
       throw new PulseError('CONFIG', 'Provider request origin is not permitted.');
+    if (['pypistats.org', 'hub.docker.com', 'artifacthub.io'].includes(target.hostname)) {
+      const read =
+        target.hostname === 'pypistats.org'
+          ? /^\/api\/packages\/[a-z0-9]+(?:-[a-z0-9]+)*\/overall$/.test(target.pathname) &&
+            target.search === '?mirrors=false'
+          : target.hostname === 'artifacthub.io'
+            ? /^\/api\/v1\/packages\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/(?:views|stars)$/.test(
+                target.pathname,
+              ) && !target.search
+            : /^\/v2\/namespaces\/[a-z0-9]+(?:[._-][a-z0-9]+)*\/repositories\/[a-z0-9]+(?:[._-][a-z0-9]+)*$/.test(
+                target.pathname,
+              ) && !target.search;
+      if (
+        !read ||
+        target.hash ||
+        (init.method ?? 'GET') !== 'GET' ||
+        init.headers ||
+        init.body ||
+        init.credentials
+      )
+        throw new PulseError(
+          'CONFIG',
+          'Only anonymous public registry statistics reads are permitted.',
+        );
+      init = { ...init, credentials: 'omit' };
+    }
     if (
       target.origin === 'https://searchconsole.googleapis.com' &&
       (target.pathname !== '/v1/urlInspection/index:inspect' ||

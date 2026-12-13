@@ -22,6 +22,15 @@ no database, credentials, provider requests, configuration changes or schedules.
 GitHub defaults to all six supported groups; supply `groups` to deliberately
 check a smaller scope. A metadata-only repository cannot satisfy traffic
 coverage. An npm package is a separate resource from its source repository.
+Add `"groups": ["downloads", "versions"]` to require the optional npm version
+dataset. Artifact Hub inventory entries use `packageId` and default to `views`
+and `stars`. Docker Hub uses `repository` and PyPI uses `package`.
+
+To check overlapping Google scopes independently, add a second `gsc` entry
+with the same `siteUrl` and `"searchScope": "generativeAi"`. Its default
+groups are `totals` and `pages`. Queries are unavailable for this scope.
+For Bing include `crawl` in `groups` to require crawl statistics.
+
 Cloudflare inventories match a configured **exact hostname**, not a beacon
 token or guessed account ID. By default the audit requires totals, pages,
 referrers, Web Vitals and performance groups; specify \`groups\` to limit the

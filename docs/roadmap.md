@@ -7,9 +7,9 @@ The following are **not** represented as shipped features:
 
 - Multi-tenant hosting, billing, user accounts and public signup.
 - A contributor CRM, individual attribution, visitor SDK or session replay.
-- Public MCP-directory distribution, OAuth consent and customer account lifecycle.
-  The bounded private MCP server and local source plugin are implemented; see
-  [agent review](agent-review.md).
+- Hosted customer accounts and third-party OAuth consent. The
+  [official MCP listing](https://registry.modelcontextprotocol.io/?q=riscontro)
+  launches a local demo. See [agent review](agent-review.md).
 - An arbitrary SQL warehouse, unbounded raw payload retention or plugins with
   arbitrary network/code execution.
 - An automatic migration between cloud providers or credential consent flow.
