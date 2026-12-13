@@ -120,9 +120,11 @@ A tag `v<version>-beta.<n>` on reviewed main, matching `package.json`, starts
 3. `publish-npm` runs in the protected `npm-publish` environment. It checks out
    only the publisher files, prepares and audits them again, verifies the archive
    hash and identity, and publishes those bytes with npm OIDC and provenance.
-4. `verify-registry` (read-only) compares the registry's integrity and downloaded
-   bytes with the archive and checks the `beta` tag and provenance. Rerun only
-   that job after propagation delays; never publish a version twice.
+4. `verify-registry` (read-only) waits up to 20 minutes for both the version
+   metadata and the downloadable archive. [npm's publication scan](https://github.blog/changelog/2026-07-28-npm-publish-time-malware-scanning-and-dual-use-metadata/)
+   can delay either read. The job compares the registry's integrity and bytes
+   with the archive and checks the `beta` tag and provenance. If propagation
+   takes longer, rerun only this job. Never publish a version twice.
 5. `sync-dist-tags` runs in the `npm-publish` environment after its own
    approval and applies the [dist-tag policy](#dist-tags). It never publishes.
 
@@ -167,7 +169,11 @@ separate from package publication.
 1. Create the `npm-publish` GitHub environment with required reviewers and a
    deployment policy limited to `v*-beta.*` tags.
 2. Bootstrap the first version (below). npm only trusts OIDC for an existing package.
-3. Configure the trusted publisher with normal interactive account authentication:
+3. Configure the GitHub Actions publisher in the package settings when the next
+   reviewed beta is ready. [npm expires an unused configuration after 48 hours](https://docs.npmjs.com/trusted-publishers/).
+   The initial manual release does not validate it. Select both permissions
+   below in the website form. The CLI's `--allow-publish` alone leaves the
+   separate tag job without permission.
 
 | Setting           | Value                                 |
 | ----------------- | ------------------------------------- |

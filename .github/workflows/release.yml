@@ -193,7 +193,7 @@ jobs:
   verify-registry:
     needs: [preflight, publish-npm]
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 25
     permissions:
       contents: read
     steps:
@@ -215,12 +215,26 @@ jobs:
           set -euo pipefail
           test "$(sha256sum "$RUNNER_TEMP/checked-package/$TARBALL" | cut -d' ' -f1)" = "$SHA256"
           mkdir -p "$RUNNER_TEMP/registry"
-          for attempt in 1 2 3 4 5 6; do
-            if npm view "@ponchia/riscontro@$VERSION" --json --registry https://registry.npmjs.org > "$RUNNER_TEMP/registry/view.json" 2> /dev/null; then break; fi
-            [ "$attempt" -lt 6 ] || { echo '::error::The published version is not visible yet; rerun this job only.'; exit 1; }
+          cd "$RUNNER_TEMP/registry"
+          # npm can expose the version before the archive finishes scanning.
+          # Share a 20-minute deadline across both reads. Never retry a write.
+          deadline=$((SECONDS + 1200))
+          while true; do
+            if npm view "@ponchia/riscontro@$VERSION" --json --prefer-online --fetch-retries=0 --fetch-timeout=20000 --registry https://registry.npmjs.org >view.json 2>read.log &&
+               npm pack "@ponchia/riscontro@$VERSION" --ignore-scripts --prefer-online --fetch-retries=0 --fetch-timeout=20000 --registry https://registry.npmjs.org >/dev/null 2>read.log; then
+              break
+            fi
+            if ! grep -Eq 'code (E404|E429|E5[0-9]{2}|ETIMEDOUT|ECONNRESET|EAI_AGAIN|FETCH_ERROR)\b' read.log; then
+              cat read.log >&2
+              exit 1
+            fi
+            if (( SECONDS >= deadline )); then
+              echo '::error::The published version or archive is still unavailable. Rerun verify-registry only.'
+              exit 1
+            fi
+            echo 'Waiting for npm to serve the version and its archive.'
             sleep 20
           done
-          (cd "$RUNNER_TEMP/registry" && npm pack "@ponchia/riscontro@$VERSION" --ignore-scripts --registry https://registry.npmjs.org > /dev/null)
           test "$(sha256sum "$RUNNER_TEMP/registry/$TARBALL" | cut -d' ' -f1)" = "$SHA256"
           node - "$RUNNER_TEMP/registry/view.json" "$RUNNER_TEMP/checked-package/$TARBALL" "$VERSION" <<'NODE'
           const fs = require('node:fs');

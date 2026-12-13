@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const read = (path: string) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
@@ -101,6 +103,56 @@ test('only the audited source-locked publisher reaches OIDC, never the runner np
   assert.doesNotMatch(verify, /id-token:|environment:|npm-cli\.js|npm publish/);
   assert.match(verify, /dist\?\.integrity !== integrity/);
   assert.match(verify, /dist\?\.attestations\?\.provenance/);
+});
+
+test('registry verification retries missing metadata and archive but fails on integrity errors', (t) => {
+  const check = job('verify-registry', 'sync-dist-tags');
+  const reads = check.match(/deadline=\$\(\(SECONDS[\s\S]*?\n +done\n/)?.[0];
+  assert.ok(reads);
+  const cwd = mkdtempSync(join(tmpdir(), 'riscontro-registry-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const run = (failure: string) =>
+    spawnSync(
+      'bash',
+      [
+        '-c',
+        `
+      set -euo pipefail
+      exec 3>&1
+      attempt=0
+      sleep() { attempt=$((attempt + 1)); SECONDS=$((SECONDS + 600)); }
+      npm() {
+        echo "$1" >&3
+        case "$1:$attempt" in
+          view:0) echo 'npm error code E404' >&2; return 1 ;;
+          view:*) echo '{}' ;;
+          pack:1) echo "npm error code $FAILURE" >&2; return 1 ;;
+          pack:2) return 0 ;;
+          *) return 2 ;;
+        esac
+      }
+      ${reads}
+    `,
+      ],
+      {
+        cwd,
+        env: { PATH: process.env.PATH, VERSION: '0.1.0-beta.1', FAILURE: failure },
+        encoding: 'utf8',
+        timeout: 5000,
+      },
+    );
+  const delayed = run('E404');
+  assert.equal(delayed.status, 0, delayed.stderr);
+  assert.deepEqual(delayed.stdout.match(/^(view|pack)$/gm), [
+    'view',
+    'view',
+    'pack',
+    'view',
+    'pack',
+  ]);
+  const invalid = run('EINTEGRITY');
+  assert.equal(invalid.status, 1);
+  assert.match(invalid.stderr, /EINTEGRITY/);
 });
 
 test('dist-tags follow the policy in a separately approved OIDC job that never publishes', () => {
