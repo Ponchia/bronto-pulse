@@ -2,7 +2,7 @@
 
 Lifecycle: current
 
-## What Pulse can establish
+## What Riscontro can establish
 
 A package download, repository clone or release-asset request is distribution.
 A pageview or search impression is discovery. Anonymous product event totals

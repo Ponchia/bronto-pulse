@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const plugin = join(root, 'plugins/bronto-pulse-review');
+const plugin = join(root, 'plugins/riscontro-review');
 const launcher = join(plugin, 'scripts/start-mcp.mjs');
 const readJson = async (path) => JSON.parse(await readFile(join(plugin, path), 'utf8'));
 
@@ -24,22 +24,22 @@ test('portable and Claude packages identify the same workflow and included launc
   const compat = await readJson('.mcp.json');
   assert.equal(mcp.$schema, 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json');
   for (const config of [mcp, compat]) {
-    assert.deepEqual(Object.keys(config.mcpServers), ['bronto-pulse']);
-    const server = config.mcpServers['bronto-pulse'];
+    assert.deepEqual(Object.keys(config.mcpServers), ['riscontro']);
+    const server = config.mcpServers['riscontro'];
     assert.equal(server.type, 'stdio');
     assert.equal(server.command, 'node');
     assert.equal(server.args.length, 1);
     assert.ok(server.args[0].endsWith('/scripts/start-mcp.mjs'));
     assert.equal(server.env, undefined);
   }
-  const skill = await readFile(join(plugin, 'skills/pulse-project-review/SKILL.md'), 'utf8');
-  assert.match(skill, /^---\nname: pulse-project-review\ndescription: /);
+  const skill = await readFile(join(plugin, 'skills/riscontro-project-review/SKILL.md'), 'utf8');
+  assert.match(skill, /^---\nname: riscontro-project-review\ndescription: /);
   assert.doesNotMatch(skill, /\[TODO:/);
   const metadata = await readFile(
-    join(plugin, 'skills/pulse-project-review/agents/openai.yaml'),
+    join(plugin, 'skills/riscontro-project-review/agents/openai.yaml'),
     'utf8',
   );
-  assert.ok(metadata.includes('$pulse-project-review'));
+  assert.ok(metadata.includes('$riscontro-project-review'));
 });
 
 test('launcher refuses missing owner paths without writing protocol output', () => {
@@ -50,7 +50,7 @@ test('launcher refuses missing owner paths without writing protocol output', () 
 });
 
 test('launcher preserves private paths as arguments and excludes provider credentials', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'pulse plugin paths '));
+  const dir = await mkdtemp(join(tmpdir(), 'riscontro plugin paths '));
   try {
     const cli = join(dir, 'configured cli.mjs');
     const config = join(dir, 'private config.json');

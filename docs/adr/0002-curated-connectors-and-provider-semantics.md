@@ -48,7 +48,7 @@ passing synthetic test does not prove that a user's account can query them.
 Umami Cloud uses `https://api.umami.is/v1` and an API key. No browser tracking
 code or paid service is installed by this change.
 
-The manifests are introspectable through `pulse connectors --json` offline
+The manifests are introspectable through `riscontro connectors --json` offline
 and the authenticated `/api/v1/connectors` read API. They contain no secrets.
 Actual provider discovery and user grants remain separate checks. Future
 provider versions should be pinned and tested against live account fixtures

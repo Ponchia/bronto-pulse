@@ -8,6 +8,9 @@ import {
 import { createPulseMcpServer, MCP_RESULT_BYTES } from '../src/mcp/server.js';
 import { handlePulseMcp, MCP_HTTP_PROTOCOL_VERSION } from '../src/mcp/http.js';
 import { reportRevision } from '../src/mcp/domain.js';
+import { seedDemo } from '../src/demo.js';
+import { SqliteDriver } from '../src/storage/sqlite.js';
+import { addDays, dateInZone } from '../src/time.js';
 import { projectReport } from '../src/report.js';
 import { recordReview } from '../src/journal.js';
 import { Store } from '../src/storage/store.js';
@@ -38,6 +41,7 @@ const expectedTools = [
   'get_project_brief',
   'get_project_evidence',
   'get_project_map',
+  'get_release_review',
   'get_review_history',
   'list_projects',
 ];
@@ -78,6 +82,70 @@ test('MCP discovery is lazy, bounded and exposes only read tools', async () => {
     assert.equal(loads, 0, 'schema validation precedes context loading');
   } finally {
     await connection.close();
+  }
+});
+
+test('compact leads and release windows keep verifiable evidence and refuse unsupported changes', async () => {
+  const store = new Store(new SqliteDriver(':memory:'));
+  await store.migrate();
+  const config = await seedDemo(store, now, 'evidence');
+  const connection = await connected({ config, store, now });
+  const call = async (name: string, args: Record<string, unknown>) =>
+    payload(await connection.client.callTool({ name, arguments: args }));
+  try {
+    const base = { projectId: 'sense6', days: 28 };
+    const compact = await call('get_project_brief', { ...base, view: 'compact', limit: 1 });
+    const full = await call('get_project_brief', base);
+    assert.equal(compact.demo, true);
+    assert.equal(compact.leads.length, 1);
+    assert.ok(compact.omittedLeads > 0);
+    assert.ok(JSON.stringify(compact).length < JSON.stringify(full).length / 2);
+    const ref = compact.leads[0].evidenceRef;
+    const match = await call(ref.tool, ref.arguments);
+    assert.equal(match.finding.id, ref.arguments.findingId);
+    assert.equal(match.evidenceRevision, full.evidenceRevision);
+    const today = dateInZone(now);
+    const opts = {
+      projectId: 'bronto-ui',
+      releaseDate: addDays(today, -20),
+      metric: 'github.views',
+      days: 7,
+    };
+    const review = await call('get_release_review', opts);
+    assert.equal(review.before.to, addDays(opts.releaseDate, -1));
+    assert.equal(review.after.from, addDays(opts.releaseDate, 1));
+    const row = review.comparisons.items[0];
+    assert.equal(row.reason, null);
+    assert.equal(row.absoluteChange, row.after.value - row.before.value);
+    for (const side of ['before', 'after']) {
+      const r = review[side].evidenceRef;
+      const evidence = await call(r.tool, {
+        ...r.arguments,
+        seriesKey: row.seriesKey,
+        includePoints: true,
+      });
+      const points = evidence.evidence.items[0].points.items;
+      assert.equal(points.length, 7);
+      assert.ok(points.every((p: { date: string }) => p.date !== opts.releaseDate));
+      assert.equal(evidence.evidence.items[0].value, row[side].value);
+    }
+    const early = await call('get_release_review', { ...opts, releaseDate: addDays(today, -1) });
+    assert.equal(early.comparisons.items[0].absoluteChange, null);
+    assert.match(early.comparisons.items[0].after.reason, /window has not ended/);
+    const sparse = await call('get_release_review', {
+      ...opts,
+      projectId: 'bronto-annotations',
+      releaseDate: addDays(today, -9),
+    });
+    assert.equal(sparse.comparisons.items[0].absoluteChange, null);
+    assert.ok(sparse.comparisons.items[0].after.reason);
+    const unique = await call('get_release_review', { ...opts, metric: 'github.unique_viewers' });
+    assert.ok(unique.comparisons.items.length > 0);
+    assert.equal(unique.comparisons.items[0].absoluteChange, null);
+    assert.ok(unique.comparisons.items[0].reason);
+  } finally {
+    await connection.close();
+    store.driver.close?.();
   }
 });
 
@@ -689,7 +757,7 @@ test('Worker MCP reads persisted D1 config without migration or registration des
       });
       try {
         await client.connect(transport);
-        assert.equal((await client.listTools()).tools.length, 7);
+        assert.equal((await client.listTools()).tools.length, expectedTools.length);
         const response = payload(await client.callTool({ name: 'list_projects', arguments: {} }));
         assert.equal(response.projects.items[0].label, config.projects[0]!.label);
       } finally {

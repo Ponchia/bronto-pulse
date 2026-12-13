@@ -374,7 +374,7 @@ export async function doctor(
   };
 }
 export function nextAction(resourceId: string, group: string, status: string, code: string | null) {
-  const command = ['pulse', 'probe', '--resource', resourceId, '--group', group, '--json'];
+  const command = ['riscontro', 'probe', '--resource', resourceId, '--group', group, '--json'];
   if (status === 'healthy')
     return {
       message: 'Collection succeeded; inspect data dates and quality before interpreting values.',
@@ -396,7 +396,7 @@ export function nextAction(resourceId: string, group: string, status: string, co
       message:
         'Plan smaller date chunks before retrying. A truncated response must not replace complete history.',
       command: [
-        'pulse',
+        'riscontro',
         'plan',
         '--resource',
         resourceId,

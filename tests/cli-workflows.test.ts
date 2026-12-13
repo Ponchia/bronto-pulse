@@ -97,7 +97,7 @@ test('owner review CLI supports bounded private JSON and Markdown output', () =>
       output,
     ]);
     assert.equal(result.status, 0, result.stderr);
-    assert.match(readFileSync(output, 'utf8'), /Bronto Pulse — owner review/);
+    assert.match(readFileSync(output, 'utf8'), /Riscontro — owner review/);
     if (process.platform !== 'win32') assert.equal(statSync(output).mode & 0o777, 0o600);
     const preserved = readFileSync(output, 'utf8');
     result = run(dir, [

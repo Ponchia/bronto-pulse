@@ -935,7 +935,7 @@ function inspectionPanel(report) {
   if (!rows.length) {
     panel.append(
       empty(
-        'No stored URL inspections for this selection. An owner can run pulse inspect with an explicit URL list. Opening this view does not start an inspection.',
+        'No stored URL inspections for this selection. An owner can run riscontro inspect with an explicit URL list. Opening this view does not start an inspection.',
       ),
     );
     return panel;
@@ -1016,7 +1016,7 @@ function savedEvidenceLink(projectId, reviewId) {
       encodeURIComponent(projectId) +
       '/reviews/' +
       encodeURIComponent(reviewId),
-    download: 'pulse-review-' + reviewId + '.json',
+    download: 'riscontro-review-' + reviewId + '.json',
   });
 }
 function reviewActionLink(actionUrl) {
@@ -1139,7 +1139,7 @@ function reviewHistoryPanel(projectId) {
       if (!data.reviews.length) {
         body.append(
           empty(
-            'No conclusions have been saved for this project. When useful, an owner can run pulse review-record with a private question and conclusion file. A review can also stay in an existing issue or PR; no action justified is a valid conclusion.',
+            'No conclusions have been saved for this project. When useful, an owner can run riscontro review-record with a private question and conclusion file. A review can also stay in an existing issue or PR; no action justified is a valid conclusion.',
           ),
         );
         return;
@@ -1391,7 +1391,7 @@ function renderHealth(data) {
       el('div', {}, [
         el('strong', { text: 'Collection is managed by the CLI or your scheduler.' }),
         el('p', {
-          text: 'This interface is intentionally read-only. Run pulse probe to test permissions, pulse sync to collect, and pulse doctor --json for automation. No browser gets provider credentials.',
+          text: 'This interface is intentionally read-only. Run riscontro probe to test permissions, riscontro sync to collect, and riscontro doctor --json for automation. No browser gets provider credentials.',
         }),
       ]),
     ]),
@@ -1882,8 +1882,8 @@ $('download').addEventListener('click', () => {
       href: url,
       download:
         state.view === 'saved-review'
-          ? 'pulse-review-' + state.savedReview + '.json'
-          : 'pulse-private-report.json',
+          ? 'riscontro-review-' + state.savedReview + '.json'
+          : 'riscontro-private-report.json',
     });
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);

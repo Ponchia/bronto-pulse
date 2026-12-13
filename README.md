@@ -1,41 +1,79 @@
-# Bronto Pulse
+# Riscontro
 
-**Review your software projects with evidence from repositories, packages and websites.**
+**What changed after you shipped?**
 
-Bronto Pulse helps a maintainer answer what changed, what the available
-measurements support and what deserves a closer look. It keeps a private,
-source-aware history across GitHub, npm, Cloudflare Web Analytics, Search
-Console, existing Plausible or Umami installations and Sense6 anonymous counters.
-A project can connect its repository, package and documentation site while
-retaining each source's dates, coverage and limitations.
+Review a release across GitHub, npm and your website from a local CLI,
+dashboard or coding assistant. Keep the history in SQLite. Trace a finding
+to the source dates behind it, including missing days and sampled measurements.
 
-Use it for a routine portfolio review, a release or website change, or a focused
-question. The dashboard, CLI and read-only agent tools expose the same evidence.
-No additional visitor tracker is required. Related projects can share a website
-property without silently double-counting each other's paths.
+For example, two pageview providers may disagree and a third may use a
+different calendar. Ask which numbers can be compared before deciding what
+to change. The included demo lets you try that question with fictional data.
 
-**Status: public source preview.** The code is MIT-licensed; collected analytics,
-provider credentials and deployments remain **private** by default. This is not
-a hosted service or a production-readiness claim. Betas are published to npm as
-[`@ponchia/pulse`](https://www.npmjs.com/package/@ponchia/pulse) under the `beta`
-dist-tag ([release process](docs/releasing.md#npm-beta-releases)). See the
-[validation matrix](docs/validation.md) for the difference between fixture tests
-and live account verification.
+MIT licensed · Local or self-hosted · Node.js 24.15+ · Public beta
+
+**Upgrading from Bronto Pulse?** The new package is `@ponchia/riscontro`.
+Replace the CLI command with `riscontro`. Keep your existing `pulse.config.json`,
+`.pulse/` directory, environment variables and backup files. GitHub redirects the old repository address. See [migration and client setup](docs/agent-review.md#upgrading).
+
+## Try it in an MCP client
+
+Add this entry to a client that accepts `mcpServers`. The first run downloads
+the public package. The demo then runs in memory with no account, provider
+keys, database file or background collection.
+
+```json
+{
+  "mcpServers": {
+    "riscontro": {
+      "command": "npx",
+      "args": ["-y", "@ponchia/riscontro@0.2.0-beta.4", "mcp", "--demo"]
+    }
+  }
+}
+```
+
+> Review the synthetic Sense6 project for 28 days. Why do the pageview totals
+> differ? Show me the evidence and one useful next check.
+
+Try a second question about Bronto UI. Find its synthetic release date and
+compare seven days of GitHub views on each side, excluding release day.
+Ask whether that change proves the release caused it.
+
+See the [local setup and privacy guide](docs/agent-review.md) before
+connecting real data. A connected client can receive private results for the
+whole installation. You choose the client, database and collection schedule.
 
 ## Install
 
-Requires Node.js 24.15 or newer. Install the CLI and library into a project:
+To use the CLI and library in a project, start with the pinned beta.
 
 ```sh
-npm install @ponchia/pulse@beta
-npx pulse --help
+npm install --save-exact @ponchia/riscontro@0.2.0-beta.4
+npx riscontro demo --scenario evidence
+npx riscontro mcp-config --db .pulse/demo-evidence.db
 ```
 
-Keep the `@beta` suffix: the historical `latest` alias currently points to an
-older beta. See [channel status and protected recovery](docs/releasing.md#recovering-a-previously-published-version).
+The last command checks the database and prints client JSON for the installed
+binary. Keep the paths private. It leaves client settings untouched.
 
-Use 0.2.0-beta.1 or later: the `pulse` command in 0.2.0-beta.0 exits without
-running. The demo below and the development checks use a source checkout.
+### Start a project
+
+In a new directory with the package installed, replace the example ID and
+package with your own. The first three commands work offline. The last two
+collect public npm history and read the local result.
+
+```sh
+npx riscontro init --project my-lib --package @example/my-lib
+npx riscontro validate
+npx riscontro plan
+npx riscontro sync --provider npm
+npx riscontro brief my-lib
+```
+
+You can add `--repository owner/repo` at initialization. See the
+[quickstart](docs/quickstart.md) for permission choices, existing projects,
+and how to connect an assistant after collection.
 
 ## Run the complete demo
 
@@ -43,8 +81,8 @@ Requires Node.js 24.15 or newer (24.x recommended). Local storage uses
 `node:sqlite`; no native npm database addon or external database is required.
 
 ```sh
-git clone https://github.com/Ponchia/bronto-pulse.git
-cd bronto-pulse
+git clone https://github.com/Ponchia/riscontro.git
+cd riscontro
 npm ci
 npm run demo -- --serve
 ```
@@ -88,7 +126,7 @@ node --env-file=.env dist/cli.js report pulse --days 30
 node --env-file=.env dist/cli.js serve
 ```
 
-The quickstart deliberately uses a public TypeScript npm series and the Pulse
+The quickstart deliberately uses a public TypeScript npm series and the Riscontro
 repository as separate projects, not an invented shared adoption funnel.
 [examples/full.json](examples/full.json) demonstrates the complete provider
 configuration with placeholder account identifiers. Substitute verified IDs
@@ -97,7 +135,7 @@ zeroes. `probe` is read-only; `sync` saves history.
 
 ## Deploy without Cloudflare
 
-Pulse can also run on your own server using Node.js, SQLite and the included
+Riscontro can also run on your own server using Node.js, SQLite and the included
 [Docker Compose single-host profile](docs/self-hosted-compose.md). The
 dashboard binds only to a loopback host port behind your chosen TLS proxy;
 the collector is an opt-in sidecar with a durable SQLite rotation cursor.
@@ -110,13 +148,13 @@ persistence without using real provider credentials or changing production.
 
 ## Connector discovery and external analytics
 
-Run `pulse connectors --json` to inspect the curated built-in source catalog.
+Run `riscontro connectors --json` to inspect the curated built-in source catalog.
 The reference Plausible Stats v2 and Umami Cloud v3 adapters retrieve
 provider-native daily aggregate measurements without adding visitor tracking.
 A project with two website analytics sources can compare their pageview
 observations in the private dashboard after explicitly confirming same-site
 scope. Differently timed, sampled or incomplete series remain incomparable;
-Pulse never produces a combined audience total. See the
+Riscontro never produces a combined audience total. See the
 [source comparison contract](docs/source-comparison.md).
 They are opt-in, and still require real account credentials and provider
 validation. Source-specific visitor/session values are never summed into
@@ -126,16 +164,14 @@ monthly unique people or combined with Cloudflare counts. See the
 
 ## Review in Codex or Claude
 
-The source includes a portable **Bronto Pulse Review** plugin, a project-review
-skill and seven read-only MCP tools. They expose project briefs, exact evidence,
+The package includes a portable **Riscontro Review** plugin, a project-review
+skill and eight read-only MCP tools. They expose project briefs, release comparisons, exact evidence,
 collection health, resource mappings and saved conclusions. Use local stdio
 with an existing SQLite installation, or connect directly to a private hosted
 `/mcp` endpoint with the owner's reporting token.
 
-Start with the [agent setup guide](docs/agent-review.md). The repository package
-is a source-preview integration; it is not an installed account plugin or a
-public directory listing. Use a checkout or release that contains the new
-commands. Reading evidence never starts collection or writes a review.
+The [agent setup guide](docs/agent-review.md) covers the optional plugin and
+direct MCP connections. Reading evidence never starts collection or writes a review.
 
 ## Operator workflow
 
@@ -216,16 +252,16 @@ not reconstructed visitor journeys or causal conversions.
 Run `node dist/cli.js --help` for the current command surface.
 
 ```sh
-pulse doctor --json
-pulse sync --resource docs --group pages --from 2026-10-01 --to 2026-10-07
-pulse compare project-one project-two --days 30 --json
-pulse annotate --resource ui-repository --date 2026-10-14 --title 'Documentation release'
-pulse export --out /private/backup/pulse.json
-pulse import --db /private/restored.db --input /private/backup/pulse.json
+riscontro doctor --json
+riscontro sync --resource docs --group pages --from 2026-10-01 --to 2026-10-07
+riscontro compare project-one project-two --days 30 --json
+riscontro annotate --resource ui-repository --date 2026-10-14 --title 'Documentation release'
+riscontro export --out /private/backup/pulse.json
+riscontro import --db /private/restored.db --input /private/backup/pulse.json
 ```
 
-`pulse` is available after installing the package (`npx pulse` in a project); from
-a checkout use `node dist/cli.js` or `npm run pulse --` instead. Exports contain private metrics
+`riscontro` is available after installing the package (`npx riscontro` in a project); from
+a checkout use `node dist/cli.js` or `npm run riscontro --` instead. Exports contain private metrics
 and may include explicitly enabled query text. Never commit them to Git.
 
 ## Quality gates
@@ -249,7 +285,7 @@ CI runs on standard GitHub-hosted Ubuntu runners using synthetic fixtures; it
 requires no maintainer infrastructure or live provider secrets. Source publication
 does not enable recurring collection or publish your local data.
 
-Report vulnerabilities through [private security advisories](https://github.com/Ponchia/bronto-pulse/security/advisories/new),
+Report vulnerabilities through [private security advisories](https://github.com/Ponchia/riscontro/security/advisories/new),
 not a public issue. Ordinary bugs and feature requests use the issue templates.
 The project is developed with substantial AI assistance; the maintainer remains
 responsible for review, tests and release decisions. See the contributor policy

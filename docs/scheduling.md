@@ -58,12 +58,12 @@ remain unknown, not confirmed zero.
 For an existing Node installation, run a bounded one-shot collector:
 
 ```sh
-pulse sync --config /private/pulse.config.json --db /private/pulse.db --due-only --max-jobs 1
+riscontro sync --config /private/pulse.config.json --db /private/pulse.db --due-only --max-jobs 1
 ```
 
 `--due-only` cannot combine with `--rotate`, explicit date windows or
-`--dry-run`. Offline `pulse plan` cannot inspect durable run heads;
-use `pulse doctor` for current collection evidence. Default due-time
+`--dry-run`. Offline `riscontro plan` cannot inspect durable run heads;
+use `riscontro doctor` for current collection evidence. Default due-time
 execution runs one job to prevent accidental quota bursts.
 
 For the optional Docker Compose collector, set
@@ -103,7 +103,7 @@ request, byte and row budgets still apply.
 When a rate-limited response states how long to wait, due-time mode
 keeps that for the dataset that failed:
 
-- Pulse reads `Retry-After` as whole seconds or as an HTTP date. For
+- Riscontro reads `Retry-After` as whole seconds or as an HTTP date. For
   GitHub it also reads `x-ratelimit-reset` when `x-ratelimit-remaining`
   is `0`. If both are present, the longer wait is used. Anything else,
   including zero, a past date or unparsable text, is no guidance.
@@ -121,17 +121,17 @@ keeps that for the dataset that failed:
 - The dataset becomes due again at the later of the fixed 60-minute
   delay and that instant. Guidance can lengthen the fixed delay and never
   shortens it.
-- `pulse doctor` shows the instant as `retryNotBefore` while that failure
+- `riscontro doctor` shows the instant as `retryNotBefore` while that failure
   is the dataset's latest run.
 - It applies only while that exact run is the dataset's latest regular
   failure. A later regular run, successful or not, makes it inert. An
-  explicit `pulse sync --resource <id> --group <group>` is such a run: it
+  explicit `riscontro sync --resource <id> --group <group>` is such a run: it
   does not consult the wait, so use it only when you know the provider
   will accept the request. It is also the only way to lift a long or
   indefinite hold; nothing lifts one automatically.
-- `pulse export` writes every wait still in force together with its
+- `riscontro export` writes every wait still in force together with its
   failed run, even when that run is older than the newest runs an export
-  otherwise keeps. `pulse import` checks each one against its run before
+  otherwise keeps. `riscontro import` checks each one against its run before
   restoring it, so a restored installation waits for the same instant.
   A wait is left out only when the export itself shows a newer regular
   run of that dataset. An archive written by an earlier release has none
@@ -170,12 +170,12 @@ A newer explicit window that ends one or two days back therefore cannot
 hide the regular run before it.
 
 That read is bounded to 256 runs per dataset. If more than 255 such
-borderline windows are newer than the last regular run, Pulse cannot
+borderline windows are newer than the last regular run, Riscontro cannot
 tell whether the dataset was refreshed. It then reports the dataset as
 `skipped` with `CONFLICT` on every due-time run and collects nothing
 for it: guessing "never collected" could run inside an interval, a
 failure delay or a provider wait. Any newer regular collection of that
-dataset, such as an explicit `pulse sync --resource <id> --group
+dataset, such as an explicit `riscontro sync --resource <id> --group
 <group>`, resolves it.
 
 ## Bounded Search Console reconciliation
@@ -190,7 +190,7 @@ Normal regular collection still uses its own implicit lookback.
 Run one bounded correction from the same private configuration and SQLite database:
 
 ```sh
-pulse reconcile --config /private/pulse.config.json --db /private/pulse.db --ready-only --execution-profile free --json
+riscontro reconcile --config /private/pulse.config.json --db /private/pulse.db --ready-only --execution-profile free --json
 ```
 
 This command processes one opted-in dataset and one complete Pacific source day.

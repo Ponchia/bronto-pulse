@@ -1,6 +1,6 @@
-# Bronto Pulse — repository contract
+# Riscontro — repository contract
 
-Pulse is an open-source project-analytics collector with private-by-default data,
+Riscontro is an open-source project-analytics collector with private-by-default data,
 not a visitor tracking product. Read [docs/README.md](docs/README.md) before changing behavior.
 
 ## Source of truth

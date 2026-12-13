@@ -182,7 +182,7 @@ export async function collectBing(r: Bing, group: string, ctx: CollectContext): 
       'The API returns its available window; requested dates with no rows remain unavailable, never zero.',
       'Property traffic is refreshed daily; top page/query detail is refreshed weekly and is not complete site coverage.',
       'Bing traffic can include web, chat and other search verticals. It does not expose a separate AI-citation or AI-answer visibility measure here.',
-      'API keys can cover all sites in their owning Bing account; Pulse permits only the explicitly configured read methods and site identities.',
+      'API keys can cover all sites in their owning Bing account; Riscontro permits only the explicitly configured read methods and site identities.',
     ],
     group === 'totals' ? 'provider_limited' : 'top_n',
   );

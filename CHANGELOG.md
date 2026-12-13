@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 0.2.0-beta.4 — Riscontro
+
+- Install `@ponchia/riscontro` and use the `riscontro` command. The new
+  package keeps existing configuration, SQLite data, backups, environment
+  names and HTTP clients compatible. Previous releases of `@ponchia/pulse`
+  remain separate packages.
+- Start the synthetic MCP demo in memory, generate client settings for
+  local data, or initialize a single project from npm and GitHub identifiers.
+- Follow compact findings to exact evidence. Compare observed daily counts
+  before and after a release with a separate reason for each withheld delta.
+- Include the local plugin, client launcher, review skill and MCP Registry
+  manifest. Verify the installed archive with an isolated MCP client.
+- Read Matomo aggregates and Bing Webmaster reports alongside existing
+  sources, keeping native reporting calendars separate.
+
 - Add opt-in Google generative AI Search Console resources with separate source
   identities, finalized totals and page breakdowns. Preserve overall history,
   explicit zeros and missing data; omit unavailable position/query metrics and

@@ -14,7 +14,7 @@ test('empty saved history explains the optional owner workflow without a write c
   await page.getByRole('button', { name: 'Bronto UI', exact: true }).click();
   const panel = page.getByRole('region', { name: 'Saved project reviews' });
   await expect(panel).toContainText('No conclusions have been saved');
-  await expect(panel).toContainText('pulse review-record');
+  await expect(panel).toContainText('riscontro review-record');
   await expect(panel).toContainText('no action justified is a valid conclusion');
   await expect(panel.locator('input, textarea, form')).toHaveCount(0);
 });

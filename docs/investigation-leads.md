@@ -110,7 +110,7 @@ stay unchanged, and saved reviews retain the guidance frozen with their evidence
 
 ## Bounds
 
-`pulse brief` and the private API return at most 20 leads per project, the
+`riscontro brief` and the private API return at most 20 leads per project, the
 same limit as the briefing's findings. A library caller can request up to 100.
 `omittedFindings` counts the rest. Each lead holds at
 most 8 evidence references, 4 limitations and 3 next checks, and lists at most
@@ -170,7 +170,7 @@ credential or network access, and it proves nothing about a real site.
 
    ```sh
    npm run demo -- --scenario evidence
-   npm run pulse -- brief sense6 --days 28 --format markdown \
+   npm run riscontro -- brief sense6 --days 28 --format markdown \
      --config .pulse/demo-evidence.config.json \
      --db .pulse/demo-evidence.db
    ```

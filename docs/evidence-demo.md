@@ -2,7 +2,7 @@
 
 Lifecycle: current
 
-This optional scenario demonstrates why Pulse is a source-aware evidence system
+This optional scenario demonstrates why Riscontro is a source-aware evidence system
 rather than another website visitor tracker. It requires **no provider
 accounts, API keys, SaaS plan, Cloudflare Worker or network access**.
 
@@ -24,7 +24,7 @@ measurements. It does not send or receive real visitor information.
 This is independent of the original \`npm run demo -- --serve\` scenario.
 The standard demonstration still has the same four projects and resources
 and uses \`.pulse/demo.db\`. You can reset either **synthetic** installation
-without affecting the other. Never mix either demo with a live Pulse
+without affecting the other. Never mix either demo with a live Riscontro
 database.
 
 ## What to examine
@@ -36,10 +36,10 @@ Select the **Sense6** project and a 28-day period. You will see:
 - A declared website identity \`sense6.example.org\` with Cloudflare RUM
   as the date-scoped preferred source of website pageviews.
 - A synthetic Umami time series reporting fewer pageviews for the same UTC
-  dates. Pulse displays its descriptive _alternative minus preferred_
+  dates. Riscontro displays its descriptive _alternative minus preferred_
   difference and the comparability conditions, **not** a corrected visitor
   count or a suspected-bot percentage.
-- A Plausible series using the \`Europe/Madrid\` reporting timezone. Pulse
+- A Plausible series using the \`Europe/Madrid\` reporting timezone. Riscontro
   refuses to calculate a daily percentage against Cloudflare's UTC series,
   and explains that the calendar scopes differ.
 - Every raw provider metric in its own card. It never adds Cloudflare,
@@ -100,12 +100,12 @@ behavior; this demo does not distinguish those causes.
 
 This demonstration proves that the same private UI, API, storage and
 reporting code can represent overlapping independent analytics sources
-with explicit provenance. It illustrates the Pulse niche with no cloud
+with explicit provenance. It illustrates the Riscontro niche with no cloud
 deployment requirement.
 
 It does **not** prove that Plausible Community Edition or Umami
 self-hosted APIs are connected, that paid SaaS APIs are available,
-that visitor identities can be reconciled, or that Pulse is already
+that visitor identities can be reconciled, or that Riscontro is already
 better than a competitor in operational reliability. Live provider
 probes, independent maintainer pilots and real deployment/recovery
 checks remain separate milestones.

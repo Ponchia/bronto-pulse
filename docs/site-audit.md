@@ -4,10 +4,10 @@ Lifecycle: current
 
 The optional `npm run sites:audit -- --input /private/public-sites.json` command
 reads an explicit inventory and makes bounded read-only HTTPS requests from a
-Node operator host. It is independent of Pulse's provider collectors, private
+Node operator host. It is independent of Riscontro's provider collectors, private
 dashboard, Worker scheduler, paid services and browser tracking. It never
 queries Google or Bing, installs a visitor script, or claims a URL is indexed.
-It does not add anonymous counts to Pulse or create a new provider identity.
+It does not add anonymous counts to Riscontro or create a new provider identity.
 
 ## Inventory
 
@@ -55,4 +55,4 @@ sources with their own quality and authorization contracts.
 
 For real portfolios, first obtain consent for collection from each site
 owner, keep business/property analytics separated where appropriate, and review
-the report before surfacing any conclusions in Pulse's private annotations.
+the report before surfacing any conclusions in Riscontro's private annotations.

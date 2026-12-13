@@ -2,7 +2,7 @@
 
 Lifecycle: current
 
-Pulse does not need Cloudflare Workers or D1 to run. The **same core**, reports,
+Riscontro does not need Cloudflare Workers or D1 to run. The **same core**, reports,
 API and existing collectors work with Node.js 24.15+, SQLite and the included
 Docker image. This path is intended for a single machine, VPS or a single
 persistent-volume pod; it is **not** a multi-replica/HA configuration. An
@@ -43,12 +43,12 @@ The compose file maps container port 4177 to **127.0.0.1 only** on the host.
 Inside the container, `--host 0.0.0.0` is deliberately enabled **only**
 alongside the exact `--public-origin` and an explicitly supplied strong token.
 Without both, the service refuses to start. Default standalone
-`pulse serve` continues to bind loopback and can generate a one-session
+`riscontro serve` continues to bind loopback and can generate a one-session
 token without opening a public listener.
 
 Do not change the port map to `0.0.0.0:4177:4177`. No TLS terminator or identity
 broker is installed automatically. An optional owner-only access policy in
-your reverse proxy can complement Pulse's token login.
+your reverse proxy can complement Riscontro's token login.
 
 ## Collector and data volume
 
@@ -58,7 +58,7 @@ docker compose --profile collect up -d collector
 docker compose logs --tail 20 collector
 ```
 
-The optional collector runs `pulse sync --rotate --max-jobs 1` on the same
+The optional collector runs `riscontro sync --rotate --max-jobs 1` on the same
 SQLite volume at a 900-second interval by default. Review your provider
 quotas, requested groups, API limits and collection delay before increasing
 `PULSE_COLLECT_MAX_JOBS` (maximum 32). For the opt-in
@@ -135,7 +135,7 @@ npm run test:oci
 ```
 
 This builds a fresh image from the current checkout and launches only a
-**synthetic** Pulse installation, with an ephemeral localhost-bound port
+**synthetic** Riscontro installation, with an ephemeral localhost-bound port
 and SQLite volume. It verifies unauthorized requests, Host-header spoofing,
 same-origin login, a Secure session cookie, and surviving a container restart.
 It drops privileges, cleans the image, container and synthetic database
@@ -191,4 +191,4 @@ before any production cutover.
 
 Node and Worker must keep identical report semantics. Nothing in the
 portable example enables a paid Cloudflare resource, a SaaS account, a new
-visitor tracker or a hosted Pulse service.
+visitor tracker or a hosted Riscontro service.

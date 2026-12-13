@@ -1,0 +1,65 @@
+# Explicitly dispatch on reviewed main after verifying the public npm archive.
+# This job never executes Riscontro, installation hooks, or repository scripts.
+name: Publish MCP Registry entry
+on:
+  workflow_dispatch:
+    inputs:
+      archive_sha256:
+        description: SHA-256 of the approved npm archive
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: riscontro-mcp-registry
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'Ponchia/riscontro' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /server.json
+      - name: Match the approved archive, package and manifest
+        shell: bash
+        env:
+          ARCHIVE_SHA256: ${{ inputs.archive_sha256 }}
+        run: |
+          set -euo pipefail
+          [[ "$ARCHIVE_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          version="$(jq -er .version server.json)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-beta\.(0|[1-9][0-9]*)$ ]]
+          name='io.github.Ponchia/riscontro'
+          jq -e --arg v "$version" --arg name "$name" '
+            .name == $name and .version == $v and .remotes == null and
+            .packages == [{registryType:"npm", identifier:"@ponchia/riscontro", version:$v,
+              transport:{type:"stdio"}, packageArguments:[
+                {type:"positional",value:"mcp"},{type:"positional",value:"--demo"}]}]' server.json
+          curl --fail --silent --show-error "https://registry.npmjs.org/@ponchia%2friscontro/$version" -o "$RUNNER_TEMP/package.json"
+          curl --fail --silent --show-error "https://registry.npmjs.org/@ponchia/riscontro/-/riscontro-$version.tgz" -o "$RUNNER_TEMP/pulse.tgz"
+          test "$(sha256sum "$RUNNER_TEMP/pulse.tgz" | cut -d' ' -f1)" = "$ARCHIVE_SHA256"
+          integrity="sha512-$(openssl dgst -sha512 -binary "$RUNNER_TEMP/pulse.tgz" | openssl base64 -A)"
+          jq -e --arg v "$version" --arg name "$name" --arg integrity "$integrity" '
+            .version == $v and .name == "@ponchia/riscontro" and .mcpName == $name and
+            .dist.integrity == $integrity' "$RUNNER_TEMP/package.json"
+          tar -xOf "$RUNNER_TEMP/pulse.tgz" package/server.json | cmp server.json -
+      - name: Validate and publish the checked manifest via GitHub OIDC
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp server.json "$RUNNER_TEMP/server.json"
+          cd "$RUNNER_TEMP"
+          curl --proto '=https' --proto-redir '=https' -fsSL https://github.com/modelcontextprotocol/registry/releases/download/v1.8.27/mcp-publisher_linux_amd64.tar.gz -o mcp.tgz
+          echo 'a3cf5c66cc4c3fedaff7734482a6b3d043c8a420c5fa2726768e5c6d71fdd48b  mcp.tgz' | sha256sum --check
+          tar -xzf mcp.tgz mcp-publisher
+          ./mcp-publisher validate
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish

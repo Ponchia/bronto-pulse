@@ -1,23 +1,22 @@
-# Bronto Pulse Review
+# Riscontro Review
 
-A local plugin for reviewing an existing private Pulse installation from a
-coding assistant. It bundles the `pulse-project-review` skill and launches
-the source build's read-only MCP tools.
+A local plugin for reviewing an existing private Riscontro installation from a
+coding assistant. It bundles the `riscontro-project-review` skill and launches
+the read-only MCP tools.
 
-This is a **source-preview pilot package**. The instructions below use a source
-checkout containing this plugin; they do not require or announce a new npm
-release. The repository does not install the plugin into an account, provide a
-hosted subscription or publish a public directory listing. A web installation
-cannot run this local process.
+The npm archive includes this directory. For a direct local MCP connection,
+see the [agent guide](../../docs/agent-review.md). The plugin is optional.
+To use it with an installed package, point the CLI path at the installed
+`dist/cli.js` and provide the matching configuration and database paths below.
+The plugin never installs itself in a client.
 
 ## Build the source and initialize a first database
 
-Use Node.js 24.15 or newer. After these changes are merged, a new checkout can
-start with:
+Use Node.js 24.15 or newer. To build from source, run
 
 ```sh
-git clone https://github.com/Ponchia/bronto-pulse.git
-cd bronto-pulse
+git clone https://github.com/Ponchia/riscontro.git
+cd riscontro
 npm ci
 npm run demo
 ```
@@ -39,7 +38,7 @@ export PULSE_DB_PATH="$(pwd)/.pulse/demo.db"
 ```
 
 For your own projects, first complete the
-[private setup workflow](https://github.com/Ponchia/bronto-pulse/blob/main/docs/quickstart.md#configure-a-real-installation)
+[private setup workflow](https://github.com/Ponchia/riscontro/blob/main/docs/quickstart.md#configure-a-real-installation)
 or an explicit archive restore, then replace the two data paths with the
 existing installation's absolute paths:
 
@@ -66,7 +65,7 @@ and the terminal containing the path variables above:
 
 ```sh
 codex plugin marketplace add "$(pwd)"
-codex plugin add bronto-pulse-review@bronto-pulse-local
+codex plugin add riscontro-review@riscontro-local
 codex
 ```
 
@@ -85,7 +84,7 @@ the client.
 From the same repository root and environment:
 
 ```sh
-claude --plugin-dir "$(pwd)/plugins/bronto-pulse-review"
+claude --plugin-dir "$(pwd)/plugins/riscontro-review"
 ```
 
 This loads the plugin for that session. The Claude compatibility manifest uses
@@ -100,7 +99,7 @@ synthetic database, then ask:
 
 For a private hosted installation, configure a direct authenticated remote
 connection instead of this local launcher. See the repository's
-[agent integration guide](https://github.com/Ponchia/bronto-pulse/blob/main/docs/agent-review.md).
+[agent integration guide](https://github.com/Ponchia/riscontro/blob/main/docs/agent-review.md).
 Do not configure both connections for the same question unless you deliberately
 need to compare installations.
 
@@ -109,7 +108,7 @@ need to compare installations.
 From a source checkout:
 
 ```sh
-claude plugin validate ./plugins/bronto-pulse-review --strict
+claude plugin validate ./plugins/riscontro-review --strict
 node --test tests/plugin-package.test.mjs
 ```
 

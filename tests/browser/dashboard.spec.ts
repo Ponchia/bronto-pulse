@@ -74,10 +74,10 @@ test('project CSV and Markdown downloads preserve private authenticated access',
   await page.getByRole('button', { name: 'Bronto UI', exact: true }).click();
   const csv = page.waitForEvent('download');
   await page.getByRole('link', { name: 'Download CSV', exact: true }).click();
-  expect((await csv).suggestedFilename()).toBe('pulse-bronto-ui-report.csv');
+  expect((await csv).suggestedFilename()).toBe('riscontro-bronto-ui-report.csv');
   const markdown = page.waitForEvent('download');
   await page.getByRole('link', { name: 'Download briefing', exact: true }).click();
-  expect((await markdown).suggestedFilename()).toBe('pulse-bronto-ui-brief.md');
+  expect((await markdown).suggestedFilename()).toBe('riscontro-bronto-ui-brief.md');
 });
 test('failed refresh prevents exporting stale data and can recover', async ({ page }) => {
   await expect(page.locator('#download')).toBeEnabled();
@@ -158,7 +158,7 @@ test('owner review is a keyboard-navigable, project-scoped agenda with private M
 
   const download = page.waitForEvent('download');
   await page.getByRole('link', { name: 'Download private Markdown review' }).click();
-  expect((await download).suggestedFilename()).toBe('pulse-private-owner-review.md');
+  expect((await download).suggestedFilename()).toBe('riscontro-private-owner-review.md');
   await page.reload();
   await expect(page.getByRole('heading', { name: 'What deserves a closer look.' })).toBeVisible();
   await first.getByRole('button', { name: /Inspect .* in detail/ }).click();

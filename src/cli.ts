@@ -35,35 +35,39 @@ import { nodeSelfHosted } from './selfhost/node-transport.js';
 const VERSION: string = JSON.parse(
   readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
 ).version;
-const HELP = `Bronto Pulse ${VERSION} — private project analytics, not a visitor tracker
+const HELP = `Riscontro ${VERSION} — private project analytics, not a visitor tracker
 
-pulse init                           Create a validated example configuration
-pulse validate                       Validate project mappings and credential references
-pulse coverage --input FILE         Offline GitHub/npm and website-source coverage; no DB or API access
-pulse coverage-report --input FILE  Read intended coverage, publications and source lag from existing storage
-pulse connectors                     Offline built-in source capabilities; no credentials needed
-pulse graph PROJECT                  Explicit resource relationships; no DB, credentials or network
-pulse plan [--from DATE --to DATE]   Offline, bounded collection plan; no DB or API access
-pulse sync [--provider github]       Collect bounded source windows; --due-only for due jobs
-pulse reconcile                    Revisit one opted-in GSC dataset/day; local SQLite only
-pulse backfill --from DATE --to DATE Collect planned chunks with an explicit job budget
-pulse probe [--from DATE --to DATE]  Read-only capability check; explicit windows up to 7 days
-pulse inspect --resource ID --input FILE  Inspect an explicit JSON list of 1–20 GSC URLs
-pulse visibility template|report|promptfoo  Offline benchmark; --suite FILE, --session FILE or --input FILE
-pulse doctor                         Check coverage, freshness and credential availability
-pulse report PROJECT [--days 30]      Source-aware report; --format json|markdown|csv
-pulse brief [PROJECT]                Evidence-based summary; omitting ID covers portfolio
-pulse review [--days 30]              Read-only portfolio agenda and next checks
-pulse review-record --input FILE    Save an explicit conclusion with a frozen evidence snapshot
-pulse review-history PROJECT        Read past conclusions; --review-id ID retrieves frozen evidence
-pulse mcp                           Read-only stdio tools over an existing local database
-pulse compare PROJECT...             Side-by-side reports, never a universal adoption score
-pulse export --out private.json      Portable private snapshot; refuses active collectors
-pulse import --input private.json    Restore into an EMPTY database, transactionally
-pulse annotate --resource ID --title TEXT [--date YYYY-MM-DD]
-pulse compact                        Remove old, unreachable staging rows only
-pulse serve [--port 4177]             Authenticated read-only UI/API (loopback default)
-pulse demo [--serve --scenario evidence]  Seed isolated SYNTHETIC portfolio or cross-source evidence data
+riscontro init                           Create a validated example configuration
+riscontro init --project ID --package NAME [--repository OWNER/REPO]
+                                     Start with your own package, repository or both
+riscontro validate                       Validate project mappings and credential references
+riscontro coverage --input FILE         Offline GitHub/npm and website-source coverage; no DB or API access
+riscontro coverage-report --input FILE  Read intended coverage, publications and source lag from existing storage
+riscontro connectors                     Offline built-in source capabilities; no credentials needed
+riscontro graph PROJECT                  Explicit resource relationships; no DB, credentials or network
+riscontro plan [--from DATE --to DATE]   Offline, bounded collection plan; no DB or API access
+riscontro sync [--provider github]       Collect bounded source windows; --due-only for due jobs
+riscontro reconcile                    Revisit one opted-in GSC dataset/day; local SQLite only
+riscontro backfill --from DATE --to DATE Collect planned chunks with an explicit job budget
+riscontro probe [--from DATE --to DATE]  Read-only capability check; explicit windows up to 7 days
+riscontro inspect --resource ID --input FILE  Inspect an explicit JSON list of 1–20 GSC URLs
+riscontro visibility template|report|promptfoo  Offline benchmark; --suite FILE, --session FILE or --input FILE
+riscontro doctor                         Check coverage, freshness and credential availability
+riscontro report PROJECT [--days 30]      Source-aware report; --format json|markdown|csv
+riscontro brief [PROJECT]                Evidence-based summary; omitting ID covers portfolio
+riscontro review [--days 30]              Read-only portfolio agenda and next checks
+riscontro review-record --input FILE    Save an explicit conclusion with a frozen evidence snapshot
+riscontro review-history PROJECT        Read past conclusions; --review-id ID retrieves frozen evidence
+riscontro mcp --demo                    Try read-only MCP with synthetic data in memory
+riscontro mcp --db FILE                 Serve an existing Riscontro database over stdio
+riscontro mcp-config --demo | --db FILE Print a local MCP client configuration without installing it
+riscontro compare PROJECT...             Side-by-side reports, never a universal adoption score
+riscontro export --out private.json      Portable private snapshot; refuses active collectors
+riscontro import --input private.json    Restore into an EMPTY database, transactionally
+riscontro annotate --resource ID --title TEXT [--date YYYY-MM-DD]
+riscontro compact                        Remove old, unreachable staging rows only
+riscontro serve [--port 4177]             Authenticated read-only UI/API (loopback default)
+riscontro demo [--serve --scenario evidence]  Seed isolated SYNTHETIC portfolio or cross-source evidence data
 
 Options: --config FILE (pulse.config.json), --db FILE (.pulse/pulse.db),
  --from YYYY-MM-DD --to YYYY-MM-DD, --resource ID, --group GROUP,
@@ -88,7 +92,10 @@ async function configFrom(path: string): Promise<Config> {
     return parseConfig(JSON.parse(await readFile(path, 'utf8')));
   } catch (error) {
     if (error instanceof PulseError) throw error;
-    throw new PulseError('CONFIG', 'Cannot read configuration. Run pulse init or pass --config.');
+    throw new PulseError(
+      'CONFIG',
+      'Cannot read configuration. Run riscontro init or pass --config.',
+    );
   }
 }
 export async function main(argv = process.argv.slice(2)): Promise<number> {
@@ -102,7 +109,11 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
     tokens: true,
     options: {
       config: { type: 'string' },
+      project: { type: 'string' },
+      package: { type: 'string' },
+      repository: { type: 'string' },
       db: { type: 'string' },
+      demo: { type: 'boolean' },
       'remote-d1': { type: 'boolean' },
       'review-id': { type: 'string' },
       'expected-revision': { type: 'string' },
@@ -288,7 +299,7 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
     if (positionals.length !== 2 || Object.keys(v).some((key) => !['config', 'json'].includes(key)))
       throw new PulseError(
         'CONFIG',
-        'Use pulse graph PROJECT --config FILE --json; graph reads configuration only.',
+        'Use riscontro graph PROJECT --config FILE --json; graph reads configuration only.',
       );
     const config = await configFrom(configPath);
     console.log(JSON.stringify(projectGraph(config, positionals[1]!), null, 2));
@@ -296,7 +307,7 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
   }
   if (command === 'coverage') {
     if (!v.input || positionals.length !== 1)
-      throw new PulseError('CONFIG', 'Use pulse coverage --input inventory.json.');
+      throw new PulseError('CONFIG', 'Use riscontro coverage --input inventory.json.');
     const config = await configFrom(configPath);
     const input = await privateJson(resolve(v.input), 256 * 1024);
     const result = auditCoverage(config, input);
@@ -341,11 +352,58 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
   }
 
   if (command === 'init') {
-    const example = await readFile(
-      fileURLToPath(new URL('../examples/quickstart.json', import.meta.url)),
-      'utf8',
-    );
-    await writeFile(configPath, example, { flag: 'wx', mode: 0o600 });
+    let example: string;
+    if (v.project || v.package || v.repository) {
+      if (!v.project || (!v.package && !v.repository))
+        throw new PulseError(
+          'CONFIG',
+          'Supply --project ID with --package NAME, --repository OWNER/REPO or both.',
+        );
+      const resources = [
+        ...(v.package ? [{ id: 'package', provider: 'npm', package: v.package }] : []),
+        ...(v.repository
+          ? [
+              {
+                id: 'repository',
+                provider: 'github',
+                repository: v.repository,
+                connection: 'github',
+                groups: ['repository', 'releases'],
+              },
+            ]
+          : []),
+      ];
+      const config = {
+        version: 1,
+        connections: v.repository
+          ? [{ id: 'github', provider: 'github', tokenEnv: 'GITHUB_TOKEN' }]
+          : [],
+        resources,
+        projects: [
+          {
+            id: v.project,
+            label: v.project,
+            resources: resources.map(({ id }) => ({ resource: id })),
+          },
+        ],
+      };
+      parseConfig(config);
+      example = JSON.stringify(config, null, 2) + '\n';
+    } else
+      example = await readFile(
+        fileURLToPath(new URL('../examples/quickstart.json', import.meta.url)),
+        'utf8',
+      );
+    try {
+      await writeFile(configPath, example, { flag: 'wx', mode: 0o600 });
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'EEXIST')
+        throw new PulseError(
+          'CONFIG',
+          'Configuration already exists. Review it or choose a new --config path.',
+        );
+      throw error;
+    }
     console.log(
       `Created ${configPath}. Review projects, sources and credential references before sync.`,
     );
@@ -394,9 +452,25 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
       store.driver.close?.();
     }
   }
-  if (command === 'mcp') {
-    const store = new Store(new SqliteDriver(dbPath, { readOnly: true }));
+  if (command === 'mcp' || command === 'mcp-config') {
+    let driver: SqliteDriver;
     try {
+      driver = v.demo ? new SqliteDriver(':memory:') : new SqliteDriver(dbPath, { readOnly: true });
+    } catch {
+      throw new PulseError(
+        'UNAVAILABLE',
+        v.demo
+          ? 'Could not start the in-memory MCP demo.'
+          : 'Cannot open the Riscontro database read-only. Check --db and file permissions. Run riscontro sync separately to collect data, or try riscontro mcp --demo without an account.',
+      );
+    }
+    const store = new Store(driver);
+    try {
+      if (v.demo) {
+        await store.migrate();
+        await seedDemo(store, now, 'evidence');
+        driver.database.exec('PRAGMA query_only=ON');
+      }
       if ((await store.getSetting('schema_version')) !== '1')
         throw new PulseError('SCHEMA', 'MCP requires an existing supported database.');
       const config = await store.getConfig();
@@ -410,9 +484,37 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
           'CONFLICT',
           'MCP configuration differs from the registered database. Reconcile it explicitly before serving evidence.',
         );
+      if (command === 'mcp-config') {
+        const cli = fileURLToPath(import.meta.url);
+        if (!cli.endsWith('.js'))
+          throw new PulseError(
+            'CONFIG',
+            'Run the installed riscontro binary or build first and run node dist/cli.js mcp-config.',
+          );
+        const args = v.demo
+          ? ['--demo']
+          : ['--db', dbPath, ...(v.config ? ['--config', configPath] : [])];
+        console.log(
+          JSON.stringify(
+            {
+              mcpServers: {
+                riscontro: {
+                  type: 'stdio',
+                  command: process.execPath,
+                  args: [cli, 'mcp', ...args],
+                },
+              },
+            },
+            null,
+            2,
+          ),
+        );
+        driver.close();
+        return 0;
+      }
       const { startPulseMcpStdio } = await import('./mcp/stdio.js');
       await startPulseMcpStdio(
-        { config, store, secrets: process.env, bindings, now },
+        { config, store, ...(v.demo ? { now } : { secrets: process.env, bindings }) },
         {
           version: VERSION,
           onClose: () => store.driver.close?.(),
@@ -421,7 +523,11 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
       return 0;
     } catch (error) {
       store.driver.close?.();
-      throw error;
+      if (error instanceof PulseError) throw error;
+      throw new PulseError(
+        'UNAVAILABLE',
+        'Check the Riscontro SQLite database and schema with riscontro doctor, or try riscontro mcp --demo. No provider data was fetched.',
+      );
     }
   }
   const reviewInput =
@@ -452,7 +558,7 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
       await writeFile(path, JSON.stringify(config, null, 2) + '\n', { mode: 0o600 });
       console.log(`SYNTHETIC demo data seeded in ${dbPath}. No provider requests were made.`);
       if (!v.serve) {
-        console.log(`Open it: pulse serve --config ${path} --db ${dbPath}`);
+        console.log(`Open it: riscontro serve --config ${path} --db ${dbPath}`);
         return 0;
       }
     } else if (v['remote-d1']) {
@@ -559,7 +665,7 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
       if (!v.from || !v.to)
         throw new PulseError(
           'CONFIG',
-          'Backfill requires both --from and --to. Review pulse plan first.',
+          'Backfill requires both --from and --to. Review riscontro plan first.',
         );
       const plan = planCollection(config, plannedOptions(config));
       if (plan.omittedJobs)
@@ -707,7 +813,7 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
       process.once('SIGINT', stop);
       return 0;
     }
-    throw new PulseError('CONFIG', 'Unknown command. Run pulse --help.');
+    throw new PulseError('CONFIG', 'Unknown command. Run riscontro --help.');
   } finally {
     if (!hold) store.driver.close?.();
   }

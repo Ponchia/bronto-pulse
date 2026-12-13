@@ -92,20 +92,16 @@ input:focus-visible {
   text-decoration: none;
   font-size: 23px;
   font-weight: 750;
-  letter-spacing: 0.09em;
+  letter-spacing: -0.035em;
 }
 .brand-icon {
-  display: grid;
-  place-items: center;
+  display: block;
+  flex: none;
   width: 40px;
-  height: 43px;
+  height: 40px;
   border-radius: 10px;
   background: var(--ink);
   color: #c3ead5;
-  font-size: 34px;
-  font-weight: 700;
-  letter-spacing: -0.08em;
-  padding-bottom: 4px;
 }
 .brand small {
   display: block;
@@ -828,8 +824,7 @@ code {
   }
   .brand-icon {
     width: 34px;
-    height: 36px;
-    font-size: 29px;
+    height: 34px;
   }
   .brand small {
     display: none;

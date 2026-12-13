@@ -5,7 +5,7 @@ Lifecycle: current
 `npm run test:upstream:umami` runs the self-hosted Umami adapter against an
 actual official Umami release. It starts the pinned upstream image with a
 disposable database, writes a synthetic dataset, reads it back through
-Pulse's pinned transport and compares exact stored values.
+Riscontro's pinned transport and compares exact stored values.
 
 **Evidence level: upstream runtime, synthetic installation.** The server is
 the official release. The installation, users, websites, keys and events are
@@ -57,9 +57,9 @@ The script:
 It is opt-in and not part of `npm run check` or CI: it needs a container
 runtime and a registry.
 
-## How Pulse reaches the instance
+## How Riscontro reaches the instance
 
-Pulse's transport is unmodified. Two test-owned pieces sit between it and
+Riscontro's transport is unmodified. Two test-owned pieces sit between it and
 Umami:
 
 - an in-memory certificate authority that issues a certificate for the
@@ -75,21 +75,21 @@ command line cannot reach this fixture, and that path is not covered here.
 
 ## What is checked
 
-| Case                  | Assertion                                                                                                   |
-| --------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Daily values          | Stored pageviews and sessions equal the synthetic counts for each UTC day                                   |
-| Day boundaries        | Events at 00:00:00 and 23:59:59 UTC land on the right day; one second outside the window is excluded        |
-| Empty day             | A day without events has no row. Pulse does not invent a zero                                               |
-| Custom events         | A named event adds neither a pageview nor a session                                                         |
-| Wire format           | One connection and one request for the short-window cases, with exact request line, `Host` and four headers |
-| Reply framing         | Upstream answers `200`, `application/json`, chunked, without content encoding                               |
-| Probe                 | `probe` reads the requested window, reports four rows and stores nothing                                    |
-| Website isolation     | Two websites on one instance and the same dates produce separate datasets                                   |
-| Credentials           | An API key (`umami_…`) and a login token both work as the instance credential                               |
-| Rejected key          | `AUTH`, one request, no retry, and previously stored history is intact                                      |
-| Secrecy               | No result, message or exported archive contains a key, a login token or the pinned address                  |
-| Long window, upstream | Up to seven calendar months stay daily; a longer request returns monthly buckets (see below)                |
-| Long window, Pulse    | Eight bounded requests preserve the exact daily values across the upstream monthly-coarsening boundary      |
+| Case                   | Assertion                                                                                                   |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Daily values           | Stored pageviews and sessions equal the synthetic counts for each UTC day                                   |
+| Day boundaries         | Events at 00:00:00 and 23:59:59 UTC land on the right day; one second outside the window is excluded        |
+| Empty day              | A day without events has no row. Riscontro does not invent a zero                                           |
+| Custom events          | A named event adds neither a pageview nor a session                                                         |
+| Wire format            | One connection and one request for the short-window cases, with exact request line, `Host` and four headers |
+| Reply framing          | Upstream answers `200`, `application/json`, chunked, without content encoding                               |
+| Probe                  | `probe` reads the requested window, reports four rows and stores nothing                                    |
+| Website isolation      | Two websites on one instance and the same dates produce separate datasets                                   |
+| Credentials            | An API key (`umami_…`) and a login token both work as the instance credential                               |
+| Rejected key           | `AUTH`, one request, no retry, and previously stored history is intact                                      |
+| Secrecy                | No result, message or exported archive contains a key, a login token or the pinned address                  |
+| Long window, upstream  | Up to seven calendar months stay daily; a longer request returns monthly buckets (see below)                |
+| Long window, Riscontro | Eight bounded requests preserve the exact daily values across the upstream monthly-coarsening boundary      |
 
 ## Upstream behaviours an operator should know
 
@@ -102,22 +102,22 @@ pinned commit.
    bucket is labelled with the first day of its month. Umami replaces the
    requested unit when it is finer than its minimum for the range
    (`getRequestDateRange` in `src/lib/request.ts`, `getMinimumUnit` in
-   `src/lib/date.ts`). Pulse at `daa7653` stores such a bucket as the value of
+   `src/lib/date.ts`). Riscontro at `daa7653` stores such a bucket as the value of
    that single day. The corrected collector splits requests at 31 UTC calendar days; the
    acceptance case requires eight successful requests and exact daily values.
    The default lookback of 14 days was unaffected by the upstream coarsening.
 2. **A valid key without access gets 401, not 403.** Umami does not
    distinguish a wrong key from a user who cannot view the website
-   (`src/app/api/websites/[websiteId]/pageviews/route.ts`). Pulse reports
+   (`src/app/api/websites/[websiteId]/pageviews/route.ts`). Riscontro reports
    both as `AUTH`. If the key is correct, check that its user owns the website
    or is an administrator.
 3. **An administrator key reading an unknown website ID gets an empty
-   series.** The request succeeds with two empty arrays, so Pulse records a
+   series.** The request succeeds with two empty arrays, so Riscontro records a
    successful run without rows. A mistyped website ID then looks like a site
    without traffic. Compare the ID with the instance's website settings when
    a new source stays empty.
-4. **A website ID that is not a UUID gets HTTP 500.** Pulse reports
-   `UNAVAILABLE` with "Self-hosted provider returned HTTP 500". Pulse's
+4. **A website ID that is not a UUID gets HTTP 500.** Riscontro reports
+   `UNAVAILABLE` with "Self-hosted provider returned HTTP 500". Riscontro's
    configuration accepts any short identifier, so this is the symptom of a
    malformed ID, not of an outage.
 5. **Sessions are distinct session identifiers per day** among events that
@@ -128,7 +128,7 @@ pinned commit.
 6. **A login token is bound to the password.** It works as a credential.
    According to the source, Umami rejects it after the password changes
    (`src/lib/auth.ts`); the suite does not change a password. Prefer an
-   API key, which self-hosted Umami 3.5.0 supports and Pulse sends as a bearer
+   API key, which self-hosted Umami 3.5.0 supports and Riscontro sends as a bearer
    token.
 
 ## Acceptance result and cleanup contract

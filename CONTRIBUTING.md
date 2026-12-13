@@ -26,7 +26,7 @@ host or private database. Use the synthetic demo and fixtures. Run
 `npx playwright install --with-deps chromium` before the browser suite on Linux.
 A maintainer's optional workspace wrappers are not part of the public toolchain.
 
-Bronto Pulse uses AI-assisted implementation and review. Disclose material generated
+Riscontro uses AI-assisted implementation and review. Disclose material generated
 contributions where useful and include tests; model output is not evidence that
 behavior is correct. Do not submit confidential prompts, account data or material
 whose license does not permit contribution. Keep discussions respectful and

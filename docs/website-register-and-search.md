@@ -2,7 +2,7 @@
 
 Lifecycle: current
 
-Pulse keeps website coverage separate from repositories, packages and product
+Riscontro keeps website coverage separate from repositories, packages and product
 counters. A project can now declare a public, draft, redirect or retired website
 before any collector is available. This makes an unconnected website visible
 without manufacturing a repository, provider identity, zero visits or a successful
@@ -24,7 +24,7 @@ source. These declarations describe operator evidence; they do not prove fresh
 data. Collection health, latest source dates, missing dates and metric coverage
 remain independently visible.
 
-Draft and excluded indexing states are descriptive. Pulse does not publish a site,
+Draft and excluded indexing states are descriptive. Riscontro does not publish a site,
 remove noindex, submit URLs, change ownership or create search accounts.
 
 `pathPrefix` on a website is an exact shared-host identity. Its analytics bindings
@@ -52,7 +52,7 @@ interfaces. Its only statistics methods are:
 Configure an exact verified HTTPS `siteUrl`, explicit IANA `timezone`, and a
 selected connection. Use `apiKeyEnv` for the documented API-key method or
 `tokenEnv` / OAuth refresh environment references. The API key belongs to the
-Bing account and may authorize all of its properties; Pulse limits its requests
+Bing account and may authorize all of its properties; Riscontro limits its requests
 to these read methods and configured properties. It does not assert that the
 provider key itself has read-only privileges.
 
@@ -63,7 +63,7 @@ URLs, bodies and exception text are excluded from persisted errors. OAuth
 refresh uses the fixed `/webmasters/oauth/token` endpoint with a form POST.
 
 Bing returns its available window rather than accepting a date range on these
-methods. Pulse filters those native source dates to the requested window. It
+methods. Riscontro filters those native source dates to the requested window. It
 accepts an explicit offset with a matching native midnight in the configured
 timezone. The API also returns offset-free `/Date(epoch)/` UTC-midnight labels;
 those are admitted only for an explicitly verified `UTC` source calendar. A
@@ -100,7 +100,7 @@ positive numeric `siteId`, measured `hostname` and explicit site `timezone`.
 A dedicated Matomo site for a shared-host subdirectory also declares `pathPrefix`;
 that boundary forms part of its durable identity. Its public path allowlist must
 stay within that prefix, and upstream ingest confinement must be qualified before
-activation. Separate site totals then retain that exact path boundary in Pulse.
+activation. Separate site totals then retain that exact path boundary in Riscontro.
 The operator supplies a view-only token scoped to the intended sites.
 
 The reporting origin stays private. TLS SNI and certificate validation use its
@@ -136,7 +136,7 @@ enforces request/row/byte budgets and does not infer a zero from an absent repor
 A configured collector does not establish a legal consent exemption. Cookieless
 tracking, source configuration, public-path exclusions, finite retention,
 processor/controller responsibilities and the applicable jurisdiction must be
-qualified independently before activating a tracker. Pulse itself stores only
+qualified independently before activating a tracker. Riscontro itself stores only
 the approved aggregate reports.
 
 ## Qualification boundary

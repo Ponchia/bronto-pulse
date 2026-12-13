@@ -26,7 +26,7 @@ missing snapshot days are not falsely marked as daily coverage.
 
 ## Briefings
 
-`pulse brief PROJECT` produces a deterministic evidence summary. Omitting the
+`riscontro brief PROJECT` produces a deterministic evidence summary. Omitting the
 project produces independent briefings for the portfolio, not a portfolio-wide
 adoption score. The same result is available from the private API and dashboard.
 
@@ -55,7 +55,7 @@ observed and equal to the sum of its daily values.
 The read-only **Owner review** navigation view combines the existing project
 investigation leads into one portfolio agenda. It is also available as
 `GET /api/v1/review?from=YYYY-MM-DD&to=YYYY-MM-DD` or
-`pulse review --days 30`, with optional private JSON/Markdown export.
+`riscontro review --days 30`, with optional private JSON/Markdown export.
 The exact same published reports, snapshot and source definitions are reused:
 there are no extra provider calls, collector writes or externally generated
 scores.
@@ -99,7 +99,7 @@ in the metric cards while retaining the original full metric contract.
 Historical snapshots that cannot be recovered are **not** linked to a
 backfill plan: their next check is health or configuration.
 
-Next checks identify Pulse's existing health, plan and report screens, or
+Next checks identify Riscontro's existing health, plan and report screens, or
 the provider's own console or configuration when there is no internal page
 to open. They are instructions to inspect evidence; no check runs automatically,
 and a provider link is not fabricated. The view respects URL date selection,
@@ -111,9 +111,9 @@ proven to have no audience or problems.
 ## Export formats
 
 ```sh
-pulse report PROJECT --format json --out /private/report.json
-pulse report PROJECT --format csv --out /private/report.csv
-pulse brief PROJECT --format markdown --out /private/brief.md
+riscontro report PROJECT --format json --out /private/report.json
+riscontro report PROJECT --format csv --out /private/report.csv
+riscontro brief PROJECT --format markdown --out /private/brief.md
 ```
 
 `--json` is a convenience alias; it cannot be combined with a conflicting format.
@@ -144,8 +144,8 @@ Malformed, missing or over-budget import JSON is rejected before a new destinati
 is created. Semantic archive validation and atomic empty-database import remain
 separate storage checks.
 
-Reports and briefs are **not database backups**. `pulse export` includes the
-recovery catalog and published history; restore it with `pulse import` into an
+Reports and briefs are **not database backups**. `riscontro export` includes the
+recovery catalog and published history; restore it with `riscontro import` into an
 empty database. See [operations](operations.md) for an independent restore drill.
 
 ## Browser behavior

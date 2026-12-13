@@ -115,7 +115,7 @@ test('brief, plan and formatted downloads are private and bounded', async () => 
     }
     const csv = await handle(request('/api/v1/projects/project/report?format=csv'), c);
     assert.match(csv.headers.get('content-type')!, /text\/csv/);
-    assert.match(csv.headers.get('content-disposition')!, /pulse-project-report\.csv/);
+    assert.match(csv.headers.get('content-disposition')!, /riscontro-project-report\.csv/);
     const md = await handle(request('/api/v1/brief?format=markdown'), c);
     assert.match(await md.text(), /project briefing/);
     assert.equal(
@@ -264,7 +264,7 @@ test('portfolio owner review is authenticated, source-bound and exportable as pr
     assert.equal(review.totals.projects, 1);
     const markdown = await handle(request('/api/v1/review?days=2&format=markdown'), c);
     assert.equal(markdown.status, 200);
-    assert.match(markdown.headers.get('content-disposition')!, /pulse-private-owner-review/);
+    assert.match(markdown.headers.get('content-disposition')!, /riscontro-private-owner-review/);
     const body = await markdown.text();
     assert.match(body, /Owner review/i);
     assert.ok(!body.includes('never-expose-me'), 'credentials must never enter the owner review');

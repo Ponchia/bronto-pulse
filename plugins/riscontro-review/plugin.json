@@ -1,22 +1,22 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "bronto-pulse-review",
+  "name": "riscontro-review",
   "version": "0.1.0",
-  "description": "Review private project evidence across repositories, packages and websites with Bronto Pulse.",
+  "description": "Review private project evidence across repositories, packages and websites with Riscontro.",
   "author": {
-    "name": "Bronto Pulse contributors"
+    "name": "Riscontro contributors"
   },
-  "homepage": "https://github.com/Ponchia/bronto-pulse",
-  "repository": "https://github.com/Ponchia/bronto-pulse",
+  "homepage": "https://github.com/Ponchia/riscontro",
+  "repository": "https://github.com/Ponchia/riscontro",
   "license": "MIT",
   "keywords": ["project-review", "analytics", "maintainers", "evidence", "mcp"],
   "extensions": {
     "com.openai": {
       "interface": {
-        "displayName": "Bronto Pulse Review",
+        "displayName": "Riscontro Review",
         "shortDescription": "Review project evidence",
-        "longDescription": "Review an existing private Pulse installation, inspect source dates and coverage, and choose a useful next check. Local pilot integration; no automatic collection or account changes.",
-        "developerName": "Bronto Pulse contributors",
+        "longDescription": "Review an existing private Riscontro installation, inspect source dates and coverage, and choose a useful next check. Local pilot integration; no automatic collection or account changes.",
+        "developerName": "Riscontro contributors",
         "category": "Productivity",
         "capabilities": ["Read"],
         "defaultPrompt": [

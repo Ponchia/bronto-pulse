@@ -12,7 +12,7 @@
     {
       "id": "pulse-repository",
       "provider": "github",
-      "repository": "Ponchia/bronto-pulse",
+      "repository": "Ponchia/riscontro",
       "connection": "github"
     },
     {

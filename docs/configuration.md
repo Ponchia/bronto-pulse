@@ -3,7 +3,7 @@
 Lifecycle: current
 
 `pulse.config.json` is private operator configuration and is ignored by Git.
-Validate it with `pulse validate --json`. The generated editor schema is
+Validate it with `riscontro validate --json`. The generated editor schema is
 [`schemas/config.schema.json`](../schemas/config.schema.json); executable
 validation additionally enforces cross-resource identity and overlap rules.
 
@@ -114,7 +114,7 @@ collected daily groups; unknown groups, disabled query groups and GitHub
 snapshots/rolling groups are rejected. Both rotating and due-time regular
 syncs use this narrower source-local lookback; an explicitly supplied date
 window, history scheduling and manual backfill keep their exact requested
-dates. `pulse plan --resource search --group queries --json` shows the selected
+dates. `riscontro plan --resource search --group queries --json` shows the selected
 implicit window without querying the provider.
 
 This is an **operator tradeoff**, not an automatic remedy. A shorter lookback

@@ -2,7 +2,7 @@
 
 Lifecycle: current
 
-`pulse coverage --input /private/inventory.json --config /private/pulse.config.json`
+`riscontro coverage --input /private/inventory.json --config /private/pulse.config.json`
 compares an explicit OSS and website-source inventory with the selected installation. It is offline:
 no database, credentials, provider requests, configuration changes or schedules.
 
@@ -54,13 +54,13 @@ before reading configuration or printing identities.
 
 Exit 0 means every requested identity/group has an enabled, project-bound
 configuration. Exit 2 means configuration gaps; invalid input exits 1.
-**Configured does not mean collected, indexed, discoverable or healthy.** Use `pulse probe` to verify
-actual account access and `pulse doctor` to inspect current observations. This
+**Configured does not mean collected, indexed, discoverable or healthy.** Use `riscontro probe` to verify
+actual account access and `riscontro doctor` to inspect current observations. This
 check does not interpret binding dates as historical coverage or prove that a
 package has independent users.
 
 Before expanding a Worker portfolio, verify website ownership and property IDs as well as package identities and first
-publication dates, preserve existing mappings, and preview `pulse plan` with a
+publication dates, preserve existing mappings, and preview `riscontro plan` with a
 bounded window. More groups lengthen a one-job-per-trigger rotation. Keep the
 existing Free-profile request/observation limits; do not raise quotas, copy a
 broad CLI token, or enable new grants to make this check pass. Collection and
@@ -68,7 +68,7 @@ production publication need their own operator authorization and evidence.
 
 ## Stored collection evidence
 
-`pulse coverage-report --input /private/inventory.json --db /private/pulse.db --json`
+`riscontro coverage-report --input /private/inventory.json --db /private/pulse.db --json`
 uses the same intended inventory and reads the configuration already registered in
 an existing database. It opens SQLite read-only: it cannot create a database,
 migrate it, change configuration or contact a provider. An explicit `--config`

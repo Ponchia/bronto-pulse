@@ -9,14 +9,14 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    if: github.repository == 'Ponchia/bronto-pulse' && github.ref == 'refs/heads/main'
+    if: github.repository == 'Ponchia/riscontro' && github.ref == 'refs/heads/main'
     permissions:
       contents: read
     uses: ./.github/workflows/ci.yml
 
   publish:
     needs: verify
-    if: github.repository == 'Ponchia/bronto-pulse' && github.ref == 'refs/heads/main'
+    if: github.repository == 'Ponchia/riscontro' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -36,7 +36,7 @@ jobs:
           image="ghcr.io/ponchia/bronto-pulse:sha-$GITHUB_SHA"
           echo "PULSE_CONTAINER_IMAGE=$image" >> "$GITHUB_ENV"
           podman build --pull=always \
-            --label "org.opencontainers.image.source=https://github.com/Ponchia/bronto-pulse" \
+            --label "org.opencontainers.image.source=https://github.com/Ponchia/riscontro" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
             --label "org.opencontainers.image.licenses=MIT" \
             -t "$image" .

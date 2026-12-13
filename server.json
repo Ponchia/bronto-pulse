@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Ponchia/riscontro",
+  "title": "Riscontro",
+  "description": "Review GitHub, npm, search and site trends locally. Starts with a read-only synthetic demo.",
+  "repository": { "url": "https://github.com/Ponchia/riscontro", "source": "github" },
+  "websiteUrl": "https://github.com/Ponchia/riscontro/blob/main/docs/agent-review.md",
+  "version": "0.2.0-beta.4",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@ponchia/riscontro",
+      "version": "0.2.0-beta.4",
+      "transport": { "type": "stdio" },
+      "packageArguments": [
+        { "type": "positional", "value": "mcp" },
+        { "type": "positional", "value": "--demo" }
+      ]
+    }
+  ]
+}

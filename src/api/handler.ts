@@ -389,7 +389,7 @@ async function route(request: Request, ctx: ApiContext | LazyApiContext): Promis
           new Response(markdownReview(review), {
             headers: {
               'Content-Type': 'text/markdown; charset=utf-8',
-              'Content-Disposition': 'attachment; filename="pulse-private-owner-review.md"',
+              'Content-Disposition': 'attachment; filename="riscontro-private-owner-review.md"',
             },
           }),
         );
@@ -404,7 +404,7 @@ async function route(request: Request, ctx: ApiContext | LazyApiContext): Promis
           new Response(briefs.map(markdownBrief).join('\n---\n'), {
             headers: {
               'Content-Type': 'text/markdown; charset=utf-8',
-              'Content-Disposition': 'attachment; filename="pulse-private-briefing.md"',
+              'Content-Disposition': 'attachment; filename="riscontro-private-briefing.md"',
             },
           }),
         );
@@ -436,7 +436,7 @@ async function route(request: Request, ctx: ApiContext | LazyApiContext): Promis
         new Response(JSON.stringify(await data.store.export()), {
           headers: {
             'Content-Type': 'application/json',
-            'Content-Disposition': 'attachment; filename="pulse-private-export.json"',
+            'Content-Disposition': 'attachment; filename="riscontro-private-export.json"',
           },
         }),
       );
@@ -552,7 +552,7 @@ async function route(request: Request, ctx: ApiContext | LazyApiContext): Promis
           headers: {
             'Content-Type':
               format === 'csv' ? 'text/csv; charset=utf-8' : 'text/markdown; charset=utf-8',
-            'Content-Disposition': `attachment; filename="pulse-${match[1]}-${match[2]}.${format === 'csv' ? 'csv' : 'md'}"`,
+            'Content-Disposition': `attachment; filename="riscontro-${match[1]}-${match[2]}.${format === 'csv' ? 'csv' : 'md'}"`,
           },
         }),
       );

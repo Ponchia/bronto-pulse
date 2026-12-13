@@ -90,7 +90,7 @@ export function planCollection(
         window,
         mode,
         command: [
-          'pulse',
+          'riscontro',
           'sync',
           '--resource',
           resource.id,

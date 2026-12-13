@@ -89,7 +89,7 @@ test('report, brief and read-only evidence APIs share the same findings and expl
   }
 });
 
-test('pulse graph is an offline configuration projection and does not create a database', async () => {
+test('riscontro graph is an offline configuration projection and does not create a database', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'pulse-graph-test-'));
   const configPath = join(directory, 'config.json');
   const config = fixture();

@@ -23,7 +23,7 @@ configuration. These are proposed experiment targets, not current users.
 Contact and onboarding require the participant's consent. This runbook does
 not authorize sending invitations or accessing somebody else's accounts.
 
-Before demonstrating Pulse, ask the participant to show a recent question:
+Before demonstrating Riscontro, ask the participant to show a recent question:
 what they checked, how long it took, what remained uncertain and where they
 recorded the conclusion. Accept “I rarely need this” as a result.
 
@@ -35,8 +35,8 @@ recorded the conclusion. Accept “I rarely need this” as a result.
    Aim to connect two useful sources in about 15 minutes; record the actual
    result, including failures.
 3. Answer the participant's question using their usual workflow.
-4. Answer the same question with Pulse, retaining the evidence and limits.
-5. Ask what became easier, what Pulse missed and whether the result changed
+4. Answer the same question with Riscontro, retaining the evidence and limits.
+5. Ask what became easier, what Riscontro missed and whether the result changed
    understanding or a decision. A useful conclusion can be no action.
 
 Use completed dates and genuinely available history. Older GitHub traffic
@@ -55,7 +55,7 @@ conclusion, and a link or note about an action if one occurred. Ask whether the
 same result was readily available from existing dashboards or direct provider
 MCP integrations.
 
-Do not require a Pulse journal entry. A private PR, issue or interview record
+Do not require a Riscontro journal entry. A private PR, issue or interview record
 can establish the outcome. Zero manual annotations shows an unrecorded
 workflow, not proof that no useful decision happened.
 
@@ -96,7 +96,7 @@ Record the following in the participant's approved private location:
 
 - Reviewed source revision/runtime and acceptance gates actually completed.
 - Participant's role, project scope and question, using the minimum identifiers needed.
-- Existing workflow, Pulse workflow, actual time and assistance required.
+- Existing workflow, Riscontro workflow, actual time and assistance required.
 - Findings, source dates, uncertainties and the participant's conclusion.
 - Optional action link and later observations; retain causal uncertainty.
 - Voluntary return visits, paid-offer result if applicable, support cost.

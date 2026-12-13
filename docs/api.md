@@ -100,7 +100,7 @@ The authenticated project report now includes additive `investigation` and
 
 Both support JSON only, retain normal owner authentication and `no-store`, and
 expose no collection or configuration mutation. The graph also has an offline
-CLI equivalent: `pulse graph PROJECT --config /private/pulse.config.json --json`.
+CLI equivalent: `riscontro graph PROJECT --config /private/pulse.config.json --json`.
 That command reads only the configuration and opens no database or network.
 See the [pilot acceptance guide](pilot-acceptance.md) for live qualification;
 synthetic fixture success is not account access or a completed pilot.

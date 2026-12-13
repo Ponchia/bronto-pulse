@@ -6,7 +6,7 @@ import type { Observation } from './model.js';
 export function demoConfig(): Config {
   return parseConfig({
     version: 1,
-    name: 'Bronto / project observatory',
+    name: 'Riscontro / project observatory',
     demo: true,
     resources: [
       {
@@ -83,7 +83,7 @@ export function evidenceDemoConfig(): Config {
   const domain = 'sense6.example.org';
   return parseConfig({
     ...base,
-    name: 'Bronto / evidence-first portfolio · SYNTHETIC',
+    name: 'Riscontro / evidence-first portfolio · SYNTHETIC',
     connections: [
       ...base.connections,
       { id: 'demo-plausible', provider: 'plausible', tokenEnv: 'DEMO_PLAUSIBLE_TOKEN' },

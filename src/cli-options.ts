@@ -14,7 +14,7 @@ const installation = ['config', 'db'];
 const operator = [...installation, 'remote-d1'];
 const reports = [...operator, ...dates, 'json'];
 const contracts: Readonly<Record<string, Contract>> = {
-  init: { options: ['config'], minimum: 0, maximum: 0 },
+  init: { options: ['config', 'project', 'package', 'repository'], minimum: 0, maximum: 0 },
   validate: { options: ['config', 'json'], minimum: 0, maximum: 0 },
   coverage: { options: ['config', 'input', 'json'], minimum: 0, maximum: 0, required: ['input'] },
   'coverage-report': {
@@ -69,7 +69,8 @@ const contracts: Readonly<Record<string, Contract>> = {
     required: ['resource', 'input'],
   },
   doctor: { options: [...operator, 'json'], minimum: 0, maximum: 0 },
-  mcp: { options: installation, minimum: 0, maximum: 0 },
+  mcp: { options: [...installation, 'demo'], minimum: 0, maximum: 0 },
+  'mcp-config': { options: [...installation, 'demo'], minimum: 0, maximum: 0 },
   'review-record': {
     options: [...operator, 'input', 'expected-revision', 'json'],
     minimum: 0,
@@ -117,9 +118,9 @@ export function validateCliInput(
   optionNames: readonly string[],
 ): void {
   const contract = Object.hasOwn(contracts, command) ? contracts[command]! : undefined;
-  if (!contract) throw new PulseError('CONFIG', 'Unknown command. Run pulse --help.');
+  if (!contract) throw new PulseError('CONFIG', 'Unknown command. Run riscontro --help.');
   if (args.length < contract.minimum || args.length > contract.maximum)
-    throw new PulseError('CONFIG', 'Wrong number of command arguments. Run pulse --help.');
+    throw new PulseError('CONFIG', 'Wrong number of command arguments. Run riscontro --help.');
   if (new Set(optionNames).size !== optionNames.length)
     throw new PulseError('CONFIG', 'Each option may be supplied only once.');
   const unsupported = Object.keys(values).find((key) => !contract.options.includes(key));
@@ -130,6 +131,8 @@ export function validateCliInput(
     );
   if (Object.values(values).some((value) => typeof value === 'string' && value.length === 0))
     throw new PulseError('CONFIG', 'Option values must not be empty.');
+  if (values.demo && (values.db !== undefined || values.config !== undefined))
+    throw new PulseError('CONFIG', 'The in-memory MCP demo cannot use --db or --config.');
   for (const name of contract.required ?? [])
     if (typeof values[name] !== 'string' || values[name] === '')
       throw new PulseError('CONFIG', `This command requires --${name}.`);

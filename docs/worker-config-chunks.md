@@ -3,7 +3,7 @@
 Lifecycle: current
 
 Cloudflare Workers Free permits 64 environment variables per Worker, up to
-5 KB per variable. Pulse retains the original private `PULSE_CONFIG` secret or
+5 KB per variable. Riscontro retains the original private `PULSE_CONFIG` secret or
 uses a bounded, atomic bulk of **2–8 parts, up to 4096 UTF-8 bytes each**.
 This needs no KV, R2, additional hosting, model API or paid tier.
 
@@ -19,10 +19,10 @@ any data. Errors never echo configuration contents or tokens.
 
 ## Prepare one private atomic bulk
 
-Validate the independently reviewed full configuration and build Pulse:
+Validate the independently reviewed full configuration and build Riscontro:
 
 ```sh
-pulse validate --config /private/pulse.config.json --json
+riscontro validate --config /private/pulse.config.json --json
 npm run build
 node scripts/stage-worker-config.mjs \
   /private/pulse.config.json \

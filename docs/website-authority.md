@@ -2,7 +2,7 @@
 
 Lifecycle: current
 
-Pulse preserves provider-native web analytics metrics. Cloudflare, Plausible and
+Riscontro preserves provider-native web analytics metrics. Cloudflare, Plausible and
 Umami may all observe the same website, but their reported pageviews and
 daily audience measures are **not additive** and may legitimately disagree.
 
@@ -78,12 +78,12 @@ preferred provider **beside** the alternative sources.
   The displayed number is that provider's pageviews, not an independently
   verified visitor count.
 - **Not selected:** no preference is effective for the requested dates.
-  Pulse does not pick the provider with the largest count.
+  Riscontro does not pick the provider with the largest count.
 - **Changed during period:** a policy switch falls inside the requested
-  window. Pulse refuses to splice two providers into a single total. Narrow
+  window. Riscontro refuses to splice two providers into a single total. Narrow
   the report to periods on either side of the switch.
 - **Unavailable:** the declared preferred resource has missing dates,
-  sampling, conflicting series, or no suitable data. Pulse does not
+  sampling, conflicting series, or no suitable data. Riscontro does not
   silently substitute another provider or promote a partial subtotal.
 
 Alternative provider values retain their own coverage and timezone. To
@@ -95,7 +95,7 @@ does not establish that two analytics providers count equivalent events.
 ## Descriptive differences for declared sources
 
 When the owner has declared multiple providers under the same website,
-Pulse can evaluate their existing pageview measurements _against the chosen
+Riscontro can evaluate their existing pageview measurements _against the chosen
 preferred provider_. This uses the same strict compatibility gate as the
 separate manual source-comparison endpoint. The owner-declared website policy
 provides the explicit same-site assertion for these reports; merely appearing
