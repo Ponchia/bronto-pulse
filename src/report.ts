@@ -103,6 +103,12 @@ function primaryGroups(r: Resource, b: Binding): string[] {
     case 'github':
       return ['repository', 'views', 'clones', 'releases'];
     case 'npm':
+      return groups(r);
+    case 'artifacthub':
+      return r.groups;
+    case 'dockerhub':
+      return ['repository'];
+    case 'pypi':
       return ['downloads'];
     case 'cloudflare':
       return b.scope ? ['pages'] : ['totals', 'performance', 'vitals'];
@@ -126,6 +132,10 @@ const groupMetrics: Record<string, string[]> = {
   'github:views': ['github.views', 'github.unique_viewers'],
   'github:clones': ['github.clones', 'github.unique_cloners'],
   'npm:downloads': ['npm.downloads'],
+  'pypi:downloads': ['pypi.downloads'],
+  'dockerhub:repository': ['dockerhub.pulls', 'dockerhub.stars'],
+  'artifacthub:views': ['artifacthub.views'],
+  'artifacthub:stars': ['artifacthub.stars'],
   'plausible:traffic': ['plausible.pageviews', 'plausible.visitors_daily'],
   'matomo:traffic': ['matomo.pageviews', 'matomo.visits', 'matomo.visitors_daily'],
   'matomo:pages': ['matomo.pageviews'],
@@ -179,6 +189,15 @@ function summarize(
   methodology: string,
 ): MetricCard {
   const definition = METRICS[metric]!;
+  const chart = resource.provider === 'github' ? resource.helmChart : undefined;
+  const asset = dimensions.asset ?? '';
+  const helm =
+    metric === 'github.release_downloads' &&
+    chart &&
+    asset.startsWith(chart + '-') &&
+    /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?\.tgz$/.test(
+      asset.slice(chart.length + 1),
+    );
   const from =
     binding.effectiveFrom && binding.effectiveFrom > window.from
       ? binding.effectiveFrom
@@ -214,11 +233,14 @@ function summarize(
     provider: resource.provider,
     metric,
     evidenceClass: metricEvidenceClass(metric),
-    label:
-      resource.provider === 'gsc'
-        ? definition.label +
-          (resource.searchScope === 'generativeAi' ? ' · Google AI' : ' · Google overall')
-        : definition.label,
+    label: helm
+      ? 'Helm chart archive downloads · ' + asset
+      : metric === 'npm.version_downloads_7d'
+        ? definition.label + ' · ' + dimensions.version
+        : resource.provider === 'gsc'
+          ? definition.label +
+            (resource.searchScope === 'generativeAi' ? ' · Google AI' : ' · Google overall')
+          : definition.label,
     unit: definition.unit,
     aggregation: definition.aggregation,
     dimensions,
@@ -254,7 +276,9 @@ function summarize(
       qualities,
     },
     points,
-    caveat: definition.caveat,
+    caveat: helm
+      ? 'Cumulative GitHub release asset counter for a configured Helm chart. Excludes OCI pulls and cannot identify installations.'
+      : definition.caveat,
     comparison: {
       previousValue: null,
       absoluteChange: null,
@@ -381,7 +405,10 @@ export async function projectReport(
       const observedOnly = (c: MetricCard) => c.coverage.qualities.every((q) => q === 'observed');
       const coversRequestedDates = (c: MetricCard, w: DateRange) =>
         c.coverage.expectedDays === daysBetween(w.from, w.to);
-      if (card.aggregation === 'none') {
+      if (card.metric === 'npm.version_downloads_7d') {
+        card.comparison.reason =
+          'Seven-day npm version snapshots can overlap. Compare complete daily downloads instead.';
+      } else if (card.aggregation === 'none') {
         card.comparison.reason = 'This metric cannot be combined across source periods.';
       } else if (!observedOnly(card) || (before && !observedOnly(before))) {
         card.comparison.reason =

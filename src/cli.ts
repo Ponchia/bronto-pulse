@@ -17,6 +17,7 @@ import { validateReviewInput } from './review-record.js';
 import { sync, doctor, probe, MAX_PROBE_DAYS } from './sync.js';
 import { collectReconciliation } from './reconcile.js';
 import { projectReport, portfolio, markdownReport } from './report.js';
+import { channelReview, formatChannels } from './channels.js';
 import { demoReleaseDate, seedDemo, type DemoScenario } from './demo.js';
 import { McpReadError, releaseReview } from './mcp/domain.js';
 import { startServer } from './server.js';
@@ -40,7 +41,12 @@ const HELP = `Riscontro ${VERSION} — private project analytics, not a visitor 
 
 riscontro init                           Create a validated example configuration
 riscontro init --project ID --package NAME [--repository OWNER/REPO]
-                                     Start with your own package, repository or both
+riscontro init --project ID             Add any combination of the following sources
+  --repository OWNER/REPO [--helm-chart NAME]    GitHub counters and release assets
+  --package NAME [--npm-versions]               npm daily counts and optional weekly version data
+  --artifacthub PACKAGE_UUID --dockerhub OWNER/REPO --pypi NORMALIZED_NAME
+  --gsc PROPERTY [--google-ai] --bing URL --bing-timezone ZONE [--bing-crawl]
+riscontro channels PROJECT [--days 28] [--json]  Compare source coverage and current counters
 riscontro validate                       Validate project mappings and credential references
 riscontro coverage --input FILE         Offline GitHub/npm and website-source coverage; no DB or API access
 riscontro coverage-report --input FILE  Read intended coverage, publications and source lag from existing storage
@@ -116,6 +122,16 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
       project: { type: 'string' },
       package: { type: 'string' },
       repository: { type: 'string' },
+      'npm-versions': { type: 'boolean' },
+      'helm-chart': { type: 'string' },
+      dockerhub: { type: 'string' },
+      artifacthub: { type: 'string' },
+      pypi: { type: 'string' },
+      gsc: { type: 'string' },
+      'google-ai': { type: 'boolean' },
+      bing: { type: 'string' },
+      'bing-timezone': { type: 'string' },
+      'bing-crawl': { type: 'boolean' },
       db: { type: 'string' },
       demo: { type: 'boolean' },
       'remote-d1': { type: 'boolean' },
@@ -358,31 +374,109 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
 
   if (command === 'init') {
     let example: string;
-    if (v.project || v.package || v.repository) {
-      if (!v.project || (!v.package && !v.repository))
+    if (v['npm-versions'] && !v.package)
+      throw new PulseError('CONFIG', '--npm-versions requires --package.');
+    if (v['helm-chart'] && !v.repository)
+      throw new PulseError('CONFIG', '--helm-chart requires --repository.');
+    if (v['google-ai'] && !v.gsc) throw new PulseError('CONFIG', '--google-ai requires --gsc.');
+    if (Boolean(v.bing) !== Boolean(v['bing-timezone']) || (v['bing-crawl'] && !v.bing))
+      throw new PulseError(
+        'CONFIG',
+        'Use --bing and --bing-timezone together for Bing statistics.',
+      );
+    const sources = [
+      v.package,
+      v.repository,
+      v.artifacthub,
+      v.pypi,
+      v.dockerhub,
+      v.gsc,
+      v.bing,
+    ].some(Boolean);
+    if (v.project || sources) {
+      if (!v.project || !sources)
         throw new PulseError(
           'CONFIG',
-          'Supply --project ID with --package NAME, --repository OWNER/REPO or both.',
+          'Supply --project ID and at least one source, such as --package NAME or --repository OWNER/REPO.',
         );
       const resources = [
-        ...(v.package ? [{ id: 'package', provider: 'npm', package: v.package }] : []),
+        ...(v.package
+          ? [
+              {
+                id: 'package',
+                provider: 'npm',
+                package: v.package,
+                collectVersions: v['npm-versions'],
+              },
+            ]
+          : []),
         ...(v.repository
           ? [
               {
                 id: 'repository',
                 provider: 'github',
                 repository: v.repository,
+                helmChart: v['helm-chart'],
                 connection: 'github',
                 groups: ['repository', 'releases'],
+              },
+            ]
+          : []),
+        ...(v.artifacthub
+          ? [{ id: 'artifacthub', provider: 'artifacthub', packageId: v.artifacthub }]
+          : []),
+        ...(v.pypi ? [{ id: 'pypi', provider: 'pypi', package: v.pypi }] : []),
+        ...(v.dockerhub
+          ? [{ id: 'dockerhub', provider: 'dockerhub', repository: v.dockerhub }]
+          : []),
+        ...(v.gsc
+          ? [
+              {
+                id: 'google',
+                provider: 'gsc',
+                siteUrl: v.gsc,
+                connection: 'gsc',
+                collectQueries: false,
+              },
+            ]
+          : []),
+        ...(v['google-ai']
+          ? [
+              {
+                id: 'google-ai',
+                provider: 'gsc',
+                siteUrl: v.gsc,
+                connection: 'gsc',
+                searchScope: 'generativeAi',
+                collectQueries: false,
+              },
+            ]
+          : []),
+        ...(v.bing
+          ? [
+              {
+                id: 'bing',
+                provider: 'bing',
+                siteUrl: v.bing,
+                timezone: v['bing-timezone'],
+                connection: 'bing',
+                collectQueries: false,
+                collectCrawlStats: v['bing-crawl'],
               },
             ]
           : []),
       ];
       const config = {
         version: 1,
-        connections: v.repository
-          ? [{ id: 'github', provider: 'github', tokenEnv: 'GITHUB_TOKEN' }]
-          : [],
+        connections: [
+          ...(v.repository ? [{ id: 'github', provider: 'github', tokenEnv: 'GITHUB_TOKEN' }] : []),
+          ...(v.gsc
+            ? [{ id: 'gsc', provider: 'gsc', serviceAccountJsonEnv: 'GSC_SERVICE_ACCOUNT_JSON' }]
+            : []),
+          ...(v.bing
+            ? [{ id: 'bing', provider: 'bing', apiKeyEnv: 'BING_WEBMASTER_API_KEY' }]
+            : []),
+        ],
         resources,
         projects: [
           {
@@ -457,7 +551,12 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
       store.driver.close?.();
     }
   }
-  if (command === 'mcp' || command === 'mcp-config' || command === 'release-review') {
+  if (
+    command === 'mcp' ||
+    command === 'mcp-config' ||
+    command === 'release-review' ||
+    command === 'channels'
+  ) {
     if (command === 'release-review' && v.date) day(v.date);
     let driver: SqliteDriver;
     try {
@@ -490,6 +589,18 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
           'CONFLICT',
           'Configuration differs from the registered database. Reconcile it explicitly before reading evidence.',
         );
+      if (command === 'channels') {
+        const result = await channelReview(
+          config,
+          store,
+          positionals[1]!,
+          numeric(v.days, 28),
+          now,
+        );
+        driver.close();
+        console.log(v.json ? JSON.stringify(result, null, 2) : formatChannels(result));
+        return 0;
+      }
       if (command === 'release-review') {
         const projectId = positionals[1] ?? 'bronto-ui';
         const result = await releaseReview(

@@ -62,6 +62,7 @@ const home = `<section class="hero">
 <a href="${base}cli/"><small>01 / CLI</small><span><strong>What can I see locally?</strong>Explore a dashboard with four sample projects.</span><span>↗</span></a>
 <a href="${base}mcp/"><small>02 / MCP</small><span><strong>Can my assistant check a finding?</strong>Connect a read-only server and follow the evidence.</span><span>↗</span></a>
 <a href="${base}release-review/"><small>03 / Method</small><span><strong>Are these weeks comparable?</strong>Check dates, missing days and source calendars.</span><span>↗</span></a>
+<a href="${base}sources/"><small>04 / Sources</small><span><strong>Where did people find the project?</strong>Compare search results, listing views, package downloads and registry pulls.</span><span>↗</span></a>
 </section>
 <section class="faq"><p class="eyebrow">Questions</p>
 <details open><summary>Where does the data live?</summary><p>The local CLI stores your history in SQLite. You choose which providers to connect and when to collect. The demo uses synthetic data. This public site runs without a visitor tracker.</p></details>
@@ -142,12 +143,41 @@ ${chart(reports)}
 <p><a href="${base}mcp/">Ask an assistant to check the evidence →</a></p>`,
 );
 
+const sources = guide(
+  'Source guide',
+  'What does a download count?',
+  'A chart can appear in search, get a view on Artifact Hub, and be downloaded from GitHub. Each source answers a different question.',
+  `
+<h2>Trace a Helm chart</h2>
+<p>Imagine a release with a chart archive, a signature and a command-line tool. A total across those files would exaggerate chart activity. Give Riscontro the exact chart name to label matching GitHub release assets, including prerelease versions. It keeps one cumulative counter per asset.</p>
+<p>If a team instead pulls the chart from an OCI registry, the GitHub file counter misses that pull. Even a recorded download could come from a build pipeline. There is no reliable installation count in these signals.</p>
+<h2>Follow each distribution channel</h2>
+<dl>
+<div><dt>GitHub</dt><dd>Compare daily views and clones, stars, notification subscribers and release files. Traffic requires repository access.</dd></div>
+<div><dt>npm</dt><dd>Read daily package totals and a separate last-seven-day snapshot by version. The windows overlap, so adding them double-counts activity.</dd></div>
+<div><dt>PyPI Stats</dt><dd>Inspect daily downloads excluding known mirrors. Automated downloads can still be present.</dd></div>
+<div><dt>Docker Hub</dt><dd>Check repository pulls across tags and stars at the time of collection.</dd></div>
+<div><dt>Artifact Hub</dt><dd>See listing views across versions and current stars for a specific package ID.</dd></div>
+</dl>
+<h2>Did search visibility change?</h2>
+<p>Review clicks and impressions separately for Google Search Console and Bing Webmaster Tools. Google’s AI slice overlaps overall search. Bing crawl counts can help explain missing pages. A crawl, an impression and a click describe different events.</p>
+<p>For website activity, connect Cloudflare, Matomo, Plausible or Umami. Match scope, timezone and quality before comparing providers. A separate Sense6 adapter reads project-specific events.</p>
+<h2>Try a read-only review</h2>
+${published.version === '0.2.0-beta.4' ? `<p>The additional registries and channels command are in the <a href="${repo}/blob/main/docs/connectors.md">source checkout</a> for beta.5. After building it, run the synthetic example.</p>${code('node dist/cli.js channels bronto-ui --demo')}` : `<p>Use a synthetic database in memory. This requires Node.js 24.15 or newer.</p>${code(bin + ' channels bronto-ui --demo')}`}
+<p><a href="${repo}/blob/main/docs/connectors.md">Choose your sources and permissions ${arrow}</a></p>`,
+);
 const pages = [
   [
     '',
     'Riscontro — Local analytics for open-source projects',
     'Compare GitHub, npm and website activity around a release with a local CLI, SQLite dashboard and read-only MCP server. Explore a synthetic example.',
     home,
+  ],
+  [
+    'sources/',
+    'Helm, npm, PyPI and Docker Hub metrics — Riscontro',
+    'Understand GitHub release asset downloads, Artifact Hub views, npm version counts, PyPI Stats, Docker Hub pulls and search visibility.',
+    sources,
   ],
   [
     'cli/',
@@ -254,4 +284,4 @@ ${links}
 The public examples use synthetic data. No visitor counts or deployment credentials are published here.
 `,
 );
-console.log('Built four static Riscontro pages from synthetic SQLite evidence.');
+console.log('Built five static Riscontro pages from synthetic SQLite evidence.');

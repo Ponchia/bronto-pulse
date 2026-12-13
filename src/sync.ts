@@ -2,6 +2,7 @@ import { nativeSense6, type AggregateBindings } from './collectors/bindings.js';
 import { Credentials, type Secrets } from './auth.js';
 import { connectionStatus } from './selfhost/client.js';
 import { collect, groups, probeCloudflare } from './collectors/index.js';
+import { isPublicRegistry, isCurrentOnly } from './collectors/context.js';
 import type { Config, Provider, Resource } from './config.js';
 import { PulseError, safeError } from './errors.js';
 import { HttpClient, type Fetcher } from './http.js';
@@ -56,7 +57,7 @@ export function readyResource(
   secrets: Secrets,
   bindings: AggregateBindings = {},
 ): Resource | undefined {
-  if (resource.provider === 'npm' || nativeSense6(resource, bindings)) return resource;
+  if (isPublicRegistry(resource) || nativeSense6(resource, bindings)) return resource;
   const connection = config.connections.find((c) => c.id === resource.connection);
   if (connectionStatus(connection, secrets, bindings.selfHosted).available) return resource;
   if (resource.provider === 'github' && ['repository', 'releases'].includes(group))
@@ -284,7 +285,7 @@ export async function doctor(
           : undefined;
       const credentials = nativeSense6(resource, bindings)
         ? { available: true, method: 'd1-binding', missing: [] }
-        : resource.provider === 'npm' ||
+        : isPublicRegistry(resource) ||
             (resource.provider === 'github' &&
               ['repository', 'releases'].includes(group) &&
               !connectionStatus(
@@ -320,10 +321,7 @@ export async function doctor(
               ? 4
               : 9
             : 2;
-      const daily = !(
-        resource.provider === 'github' &&
-        ['repository', 'releases', 'referrers', 'paths'].includes(group)
-      );
+      const daily = !isCurrentOnly(resource, group);
       const status = !resource.enabled
         ? 'disabled'
         : !credentials.available && !config.demo

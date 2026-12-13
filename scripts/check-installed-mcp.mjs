@@ -113,12 +113,69 @@ export async function checkMcp(dir, installed) {
   assert.equal(again.status, 1);
   assert.match(again.stderr, /already exists/);
   assert.deepEqual(await readdir(cwd), ['pulse.config.json']);
+  const inventory = join(cwd, 'channels.json');
+  run(
+    'init',
+    '--project',
+    'demo',
+    '--repository',
+    'example/tool',
+    '--package',
+    '@example/tool',
+    '--npm-versions',
+    '--helm-chart',
+    'tool',
+    '--artifacthub',
+    '00000000-0000-4000-8000-000000000033',
+    '--dockerhub',
+    'example/tool',
+    '--pypi',
+    'example-tool',
+    '--gsc',
+    'https://example.org/',
+    '--google-ai',
+    '--bing',
+    'https://example.org/',
+    '--bing-timezone',
+    'Europe/Zurich',
+    '--bing-crawl',
+    '--config',
+    inventory,
+  );
+  const plan = JSON.parse(run('plan', '--config', inventory, '--json'));
+  for (const [provider, group] of [
+    ['npm', 'versions'],
+    ['artifacthub', 'views'],
+    ['artifacthub', 'stars'],
+    ['dockerhub', 'repository'],
+    ['pypi', 'downloads'],
+    ['bing', 'crawl'],
+    ['gsc', 'totals'],
+  ]) {
+    assert.ok(
+      plan.jobs.some((job) => job.provider === provider && job.group === group),
+      provider + '/' + group,
+    );
+  }
+  assert.ok(!plan.jobs.some((job) => job.group === 'queries'));
+  const search = JSON.parse(run('channels', 'personal', '--demo', '--json'));
+  assert.equal(search.demo, true);
+  assert.ok(
+    search.search.some(
+      (item) => item.metric === 'gsc.clicks' && item.timezone === 'America/Los_Angeles',
+    ),
+  );
   run('demo', '--scenario', 'evidence');
   const db = join(cwd, '.pulse', 'demo-evidence.db');
   const before = await readFile(db);
   const local = JSON.parse(run('mcp-config', '--db', db)).mcpServers['riscontro'];
   assert.deepEqual(local.args.slice(1), ['mcp', '--db', db]);
   await session(local.command, local.args);
+  const channel = JSON.parse(run('channels', 'bronto-ui', '--db', db, '--json'));
+  assert.ok(channel.distribution.some((item) => item.metric === 'npm.downloads'));
+  assert.ok(
+    channel.repository.some((item) => item.metric === 'github.stars' && item.kind === 'snapshot'),
+  );
   const readOnly = JSON.parse(
     run(
       'release-review',

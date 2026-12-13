@@ -1,5 +1,6 @@
 import type { Config, Provider, Resource } from './config.js';
 import { groups } from './collectors/index.js';
+import { isCurrentOnly } from './collectors/context.js';
 import { hasConnector } from './collectors/registry.js';
 import { PulseError } from './errors.js';
 import { addDays, dateInZone, defaultRange, range, type DateRange } from './time.js';
@@ -120,10 +121,7 @@ export function planCollection(
         resource.lookbackDaysByGroup?.[group] ?? config.settings.lookbackDays,
         timezone,
       );
-    if (
-      resource.provider === 'github' &&
-      ['repository', 'releases', 'referrers', 'paths'].includes(group)
-    ) {
+    if (isCurrentOnly(resource, group)) {
       const rolling = group === 'referrers' || group === 'paths';
       add(
         resource,
@@ -138,7 +136,15 @@ export function planCollection(
       continue;
     }
     let from = requested.from;
-    const end = resource.provider === 'npm' ? addDays(today, -1) : today;
+    const end = ['npm', 'pypi', 'artifacthub'].includes(resource.provider)
+      ? addDays(today, -1)
+      : today;
+    const history =
+      resource.provider === 'pypi' ? 180 : resource.provider === 'artifacthub' ? 28 : null;
+    if (history && from < addDays(today, -history)) {
+      from = addDays(today, -history);
+      notices.add(`${resource.id}/${group}: limited to ${history} recent completed dates.`);
+    }
     const to = requested.to < end ? requested.to : end;
     if (to !== requested.to)
       notices.add(
@@ -154,6 +160,11 @@ export function planCollection(
       notices.add(
         `${resource.id}/${group}: no provider-retrievable dates in the requested window.`,
       );
+      continue;
+    }
+    if (resource.provider === 'pypi' || resource.provider === 'artifacthub') {
+      // One fixed feed serves the whole range. Never ask for the same feed per chunk.
+      add(resource, group, timezone, { from, to }, 'daily');
       continue;
     }
     if (resource.provider === 'cloudflare')

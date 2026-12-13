@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.2.0-beta.5 — Distribution and search
+
+- Add Artifact Hub listing views and stars, Docker Hub pulls and stars, and
+  daily PyPI Stats downloads excluding known mirrors.
+- Show GitHub watchers separately from stars, label configured Helm archives
+  and optionally collect npm downloads by version.
+- Use `init` for Google Search Console, its optional AI scope, and Bing search
+  and crawl statistics. Review observed days and current counters with `channels`.
+
 - Compare complete before/after windows from the CLI with `release-review`.
   The in-memory demo needs no database file or provider credentials.
 - Add the [public guides](https://ponchia.github.io/riscontro/), an interactive

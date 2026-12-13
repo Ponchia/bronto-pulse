@@ -14,7 +14,26 @@ const installation = ['config', 'db'];
 const operator = [...installation, 'remote-d1'];
 const reports = [...operator, ...dates, 'json'];
 const contracts: Readonly<Record<string, Contract>> = {
-  init: { options: ['config', 'project', 'package', 'repository'], minimum: 0, maximum: 0 },
+  init: {
+    options: [
+      'config',
+      'project',
+      'package',
+      'repository',
+      'npm-versions',
+      'helm-chart',
+      'dockerhub',
+      'artifacthub',
+      'pypi',
+      'gsc',
+      'google-ai',
+      'bing',
+      'bing-timezone',
+      'bing-crawl',
+    ],
+    minimum: 0,
+    maximum: 0,
+  },
   validate: { options: ['config', 'json'], minimum: 0, maximum: 0 },
   coverage: { options: ['config', 'input', 'json'], minimum: 0, maximum: 0, required: ['input'] },
   'coverage-report': {
@@ -71,6 +90,7 @@ const contracts: Readonly<Record<string, Contract>> = {
   doctor: { options: [...operator, 'json'], minimum: 0, maximum: 0 },
   mcp: { options: [...installation, 'demo'], minimum: 0, maximum: 0 },
   'mcp-config': { options: [...installation, 'demo'], minimum: 0, maximum: 0 },
+  channels: { options: [...installation, 'demo', 'days', 'json'], minimum: 1, maximum: 1 },
   'release-review': {
     options: [...installation, 'demo', 'date', 'days', 'metric', 'resource', 'json'],
     minimum: 0,
@@ -178,7 +198,15 @@ export function validateCliInput(
       '--days must be between 1 and 366 and cannot combine with --from.',
     );
   if (
-    ['report', 'brief', 'compare', 'graph', 'review-history', 'release-review'].includes(command) &&
+    [
+      'report',
+      'brief',
+      'compare',
+      'graph',
+      'review-history',
+      'release-review',
+      'channels',
+    ].includes(command) &&
     args.some((id) => !/^[a-z][a-z0-9_-]{0,63}$/.test(id))
   )
     throw new PulseError('CONFIG', 'Pass valid project identifiers.');

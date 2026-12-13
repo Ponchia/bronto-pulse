@@ -47,6 +47,9 @@ export async function collectGithub(
       ['github.stars', 'stargazers_count'],
       ['github.forks', 'forks_count'],
       ['github.open_issues', 'open_issues_count'],
+      ...(data.subscribers_count === undefined
+        ? []
+        : [['github.subscribers', 'subscribers_count']]),
     ].map(([metric, key]) => ({
       ...entry(metric!, today, number(data[key!], key, true)),
       kind: 'snapshot' as const,

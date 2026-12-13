@@ -1,6 +1,7 @@
 import * as z from 'zod/mini';
 import { groups } from './collectors/context.js';
 import type { Config } from './config.js';
+import { artifactPackageId, dockerRepository, pypiName } from './config.js';
 import { PulseError } from './errors.js';
 
 const githubGroups = ['repository', 'views', 'clones', 'referrers', 'paths', 'releases'] as const;
@@ -54,7 +55,21 @@ const inventorySchema = z.strictObject({
           package: z
             .string()
             .check(z.maxLength(214), z.regex(/^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/)),
+          groups: z._default(
+            z.array(z.enum(['downloads', 'versions'])).check(z.minLength(1), z.maxLength(2)),
+            ['downloads'],
+          ),
         }),
+        z.strictObject({ provider: z.literal('dockerhub'), repository: dockerRepository }),
+        z.strictObject({
+          provider: z.literal('artifacthub'),
+          packageId: artifactPackageId,
+          groups: z._default(
+            z.array(z.enum(['views', 'stars'])).check(z.minLength(1), z.maxLength(2)),
+            ['views', 'stars'],
+          ),
+        }),
+        z.strictObject({ provider: z.literal('pypi'), package: pypiName }),
         z.strictObject({
           provider: z.literal('cloudflare'),
           hostname: z
@@ -77,10 +92,10 @@ const inventorySchema = z.strictObject({
         z.strictObject({
           provider: z.literal('bing'),
           siteUrl: z.string().check(z.maxLength(500)),
-          groups: z._default(z.array(z.enum(gscGroups)).check(z.minLength(1), z.maxLength(3)), [
-            'totals',
-            'pages',
-          ]),
+          groups: z._default(
+            z.array(z.enum([...gscGroups, 'crawl'])).check(z.minLength(1), z.maxLength(4)),
+            ['totals', 'pages'],
+          ),
         }),
         z.strictObject({
           provider: z.literal('matomo'),
@@ -101,9 +116,8 @@ const inventorySchema = z.strictObject({
         z.strictObject({
           provider: z.literal('gsc'),
           siteUrl: z.string().check(z.maxLength(500)),
-          groups: z._default(z.array(z.enum(gscGroups)).check(z.minLength(1), z.maxLength(3)), [
-            ...gscGroups,
-          ]),
+          searchScope: z.optional(z.enum(['overall', 'generativeAi'])),
+          groups: z.optional(z.array(z.enum(gscGroups)).check(z.minLength(1), z.maxLength(3))),
         }),
       ]),
     )
@@ -111,8 +125,18 @@ const inventorySchema = z.strictObject({
 });
 export type CoverageInventory = z.infer<typeof inventorySchema>;
 export interface CoverageEntry {
-  provider: 'github' | 'npm' | 'cloudflare' | 'gsc' | 'bing' | 'matomo';
+  provider:
+    | 'github'
+    | 'npm'
+    | 'cloudflare'
+    | 'gsc'
+    | 'bing'
+    | 'matomo'
+    | 'pypi'
+    | 'artifacthub'
+    | 'dockerhub';
   identity: string;
+  searchScope?: 'overall' | 'generativeAi';
   projectId?: string;
   pathPrefix?: string;
   state: 'missing' | 'disabled' | 'unbound' | 'partial' | 'configured';
@@ -140,23 +164,27 @@ export function auditCoverage(config: Config, input: unknown): CoverageAudit {
   const asOf = parsed.data.asOf;
   const resources: CoverageEntry[] = parsed.data.resources.map((expected) => {
     const identity =
-      expected.provider === 'github'
-        ? expected.repository.toLowerCase()
-        : expected.provider === 'npm'
-          ? expected.package
-          : expected.provider === 'cloudflare' || expected.provider === 'matomo'
-            ? expected.hostname.toLowerCase()
-            : gscIdentity(expected.siteUrl);
+      expected.provider === 'artifacthub'
+        ? expected.packageId
+        : expected.provider === 'github' || expected.provider === 'dockerhub'
+          ? expected.repository.toLowerCase()
+          : expected.provider === 'npm' || expected.provider === 'pypi'
+            ? expected.package
+            : expected.provider === 'cloudflare' || expected.provider === 'matomo'
+              ? expected.hostname.toLowerCase()
+              : gscIdentity(expected.siteUrl);
     if (
       (expected.provider === 'cloudflare' || expected.provider === 'matomo') &&
       expected.pathPrefix &&
       !expected.projectId
     )
       throw new PulseError('CONFIG', 'Path-scoped website inventory requires a projectId.');
+    const ai = expected.provider === 'gsc' && expected.searchScope === 'generativeAi';
     const key =
       expected.provider +
       ':' +
       identity +
+      (ai ? ':generativeAi' : '') +
       ((expected.provider === 'cloudflare' || expected.provider === 'matomo') && expected.projectId
         ? ':' + expected.projectId + ':' + (expected.pathPrefix ?? '')
         : '');
@@ -164,11 +192,13 @@ export function auditCoverage(config: Config, input: unknown): CoverageAudit {
       throw new PulseError('CONFIG', 'Coverage inventory contains duplicate resource identities.');
     seen.add(key);
     const requested =
-      expected.provider === 'github'
-        ? expected.groups
-        : expected.provider === 'npm'
-          ? ['downloads']
-          : expected.groups;
+      expected.provider === 'pypi'
+        ? ['downloads']
+        : expected.provider === 'dockerhub'
+          ? ['repository']
+          : (expected.groups ?? (ai ? ['totals', 'pages'] : [...gscGroups]));
+    if (ai && (requested as string[]).includes('queries'))
+      throw new PulseError('CONFIG', 'Google AI coverage does not include queries.');
     if (new Set(requested).size !== requested.length)
       throw new PulseError('CONFIG', 'Coverage inventory contains duplicate groups.');
 
@@ -176,17 +206,22 @@ export function auditCoverage(config: Config, input: unknown): CoverageAudit {
       if (expected.provider === 'github')
         return r.provider === 'github' && r.repository.toLowerCase() === identity;
       if (expected.provider === 'npm') return r.provider === 'npm' && r.package === identity;
+      if (expected.provider === 'artifacthub')
+        return r.provider === 'artifacthub' && r.packageId === identity;
+      if (expected.provider === 'pypi') return r.provider === 'pypi' && r.package === identity;
+      if (expected.provider === 'dockerhub')
+        return r.provider === 'dockerhub' && r.repository === identity;
       if (expected.provider === 'cloudflare' || expected.provider === 'matomo')
         return (
           r.provider === expected.provider &&
           (r.provider === 'cloudflare' || r.provider === 'matomo') &&
           r.hostname?.toLowerCase() === identity
         );
-      // This inventory describes overall property coverage, not an overlapping AI subset.
+      // The overlapping AI subset can never satisfy an overall property expectation.
       return (
         r.provider === expected.provider &&
         (r.provider === 'gsc' || r.provider === 'bing') &&
-        (r.provider !== 'gsc' || r.searchScope !== 'generativeAi') &&
+        (r.provider !== 'gsc' || (r.searchScope === 'generativeAi') === ai) &&
         gscIdentity(r.siteUrl) === identity
       );
     });
@@ -233,6 +268,9 @@ export function auditCoverage(config: Config, input: unknown): CoverageAudit {
     return {
       provider: expected.provider,
       identity,
+      ...(expected.provider === 'gsc' && expected.searchScope
+        ? { searchScope: expected.searchScope }
+        : {}),
       ...((expected.provider === 'cloudflare' || expected.provider === 'matomo') &&
       expected.projectId
         ? {

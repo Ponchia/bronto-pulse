@@ -21,7 +21,7 @@ calls providers. Use the [README configuration](../README.md#try-it-in-an-mcp-cl
 or generate a launch command with an installed copy.
 
 ```sh
-npm install --save-exact @ponchia/riscontro@0.2.0-beta.4
+npm install --save-exact @ponchia/riscontro@0.2.0-beta.5
 npx riscontro mcp-config --demo
 ```
 

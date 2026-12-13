@@ -1,5 +1,5 @@
 import type { Config } from './config.js';
-import { groups } from './collectors/context.js';
+import { groups, isCurrentOnly } from './collectors/context.js';
 import { auditCoverage, type CoverageEntry } from './coverage.js';
 import { PulseError } from './errors.js';
 import type { Run } from './model.js';
@@ -49,6 +49,7 @@ export interface ObservedCoverageSource {
 export interface ObservedCoverageDataset {
   provider: CoverageEntry['provider'];
   identity: string;
+  searchScope?: 'overall' | 'generativeAi';
   projectId?: string;
   pathPrefix?: string;
   group: string;
@@ -118,12 +119,7 @@ export async function observedCoverage(
         const lagDays = observedThrough
           ? Math.max(0, daysBetween(observedThrough, sourceToday) - 1)
           : null;
-        // Match doctor semantics: these GitHub groups are snapshots/rankings,
-        // not daily periods whose missing dates imply ingestion lag.
-        const daily = !(
-          resource.provider === 'github' &&
-          ['repository', 'releases', 'referrers', 'paths'].includes(group)
-        );
+        const daily = !isCurrentOnly(resource, group);
         const lagThresholdDays = daily
           ? resource.provider === 'gsc'
             ? 4
@@ -215,6 +211,7 @@ export async function observedCoverage(
       datasets.push({
         provider: entry.provider,
         identity: entry.identity,
+        ...(entry.searchScope ? { searchScope: entry.searchScope } : {}),
         ...(entry.projectId ? { projectId: entry.projectId } : {}),
         ...(entry.pathPrefix ? { pathPrefix: entry.pathPrefix } : {}),
         group,

@@ -16,7 +16,12 @@ export interface ConnectorManifest {
   readonly supportedRuntimes: readonly ('node' | 'worker')[];
   readonly groups: readonly string[];
   readonly metrics: readonly string[];
-  readonly history: 'bounded-daily' | 'rolling-and-snapshots' | 'daily-aggregate';
+  readonly history:
+    | 'bounded-daily'
+    | 'rolling-and-snapshots'
+    | 'daily-aggregate'
+    | 'daily-and-snapshots'
+    | 'snapshots';
   readonly defaultTimeZone: 'UTC' | 'America/Los_Angeles' | 'site';
   readonly providerOrigin: 'fixed' | 'binding';
   /**
@@ -53,6 +58,7 @@ export const CONNECTOR_CATALOG: Readonly<Record<Provider, ConnectorManifest>> = 
       'github.clones',
       'github.unique_cloners',
       'github.stars',
+      'github.subscribers',
       'github.forks',
       'github.open_issues',
       'github.referral_views',
@@ -69,8 +75,44 @@ export const CONNECTOR_CATALOG: Readonly<Record<Provider, ConnectorManifest>> = 
     authentication: 'none',
     endpoints: ['https://api.npmjs.org'],
     supportedRuntimes: ['node', 'worker'],
+    groups: ['downloads', 'versions'],
+    metrics: ['npm.downloads', 'npm.version_downloads_7d'],
+    history: 'daily-and-snapshots',
+    defaultTimeZone: 'UTC',
+    providerOrigin: 'fixed',
+  },
+  artifacthub: {
+    id: 'artifacthub',
+    category: 'distribution',
+    authentication: 'none',
+    endpoints: ['https://artifacthub.io'],
+    supportedRuntimes: ['node', 'worker'],
+    groups: ['views', 'stars'],
+    metrics: ['artifacthub.views', 'artifacthub.stars'],
+    history: 'daily-and-snapshots',
+    defaultTimeZone: 'UTC',
+    providerOrigin: 'fixed',
+  },
+  dockerhub: {
+    id: 'dockerhub',
+    category: 'distribution',
+    authentication: 'none',
+    endpoints: ['https://hub.docker.com'],
+    supportedRuntimes: ['node', 'worker'],
+    groups: ['repository'],
+    metrics: ['dockerhub.pulls', 'dockerhub.stars'],
+    history: 'snapshots',
+    defaultTimeZone: 'UTC',
+    providerOrigin: 'fixed',
+  },
+  pypi: {
+    id: 'pypi',
+    category: 'distribution',
+    authentication: 'none',
+    endpoints: ['https://pypistats.org'],
+    supportedRuntimes: ['node', 'worker'],
     groups: ['downloads'],
-    metrics: ['npm.downloads'],
+    metrics: ['pypi.downloads'],
     history: 'bounded-daily',
     defaultTimeZone: 'UTC',
     providerOrigin: 'fixed',

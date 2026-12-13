@@ -13,8 +13,9 @@ including `latest` (see [dist-tags](#dist-tags)); nobody moves them by hand.
 
 Collected analytics, credentials, backup archives and local deployment settings
 are never public release material. The checked-in Worker configuration disables
-public preview URLs and cron triggers. There is no website or collector-deployment
-workflow.
+public preview URLs and cron triggers. GitHub Pages publishes a separate
+static website from synthetic data. The release workflow never deploys a
+private collector.
 
 ## Review gates
 

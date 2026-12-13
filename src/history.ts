@@ -1,5 +1,6 @@
 import type { Secrets } from './auth.js';
 import { groups } from './collectors/index.js';
+import { isCurrentOnly } from './collectors/context.js';
 import type { Config, Resource } from './config.js';
 import type { Store } from './storage/store.js';
 import { sync, type SyncOptions, type SyncResult } from './sync.js';
@@ -28,7 +29,9 @@ function targets(config: Config, provider?: Resource['provider']) {
     (!provider || resource.provider === provider) &&
     'history' in resource &&
     resource.history
-      ? groups(resource).map((group) => ({ resource, group, history: resource.history! }))
+      ? groups(resource)
+          .filter((group) => !isCurrentOnly(resource, group))
+          .map((group) => ({ resource, group, history: resource.history! }))
       : [],
   );
 }
