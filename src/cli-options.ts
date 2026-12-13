@@ -71,6 +71,11 @@ const contracts: Readonly<Record<string, Contract>> = {
   doctor: { options: [...operator, 'json'], minimum: 0, maximum: 0 },
   mcp: { options: [...installation, 'demo'], minimum: 0, maximum: 0 },
   'mcp-config': { options: [...installation, 'demo'], minimum: 0, maximum: 0 },
+  'release-review': {
+    options: [...installation, 'demo', 'date', 'days', 'metric', 'resource', 'json'],
+    minimum: 0,
+    maximum: 1,
+  },
   'review-record': {
     options: [...operator, 'input', 'expected-revision', 'json'],
     minimum: 0,
@@ -132,7 +137,18 @@ export function validateCliInput(
   if (Object.values(values).some((value) => typeof value === 'string' && value.length === 0))
     throw new PulseError('CONFIG', 'Option values must not be empty.');
   if (values.demo && (values.db !== undefined || values.config !== undefined))
-    throw new PulseError('CONFIG', 'The in-memory MCP demo cannot use --db or --config.');
+    throw new PulseError('CONFIG', 'The in-memory demo cannot use --db or --config.');
+  if (command === 'release-review') {
+    if (!values.demo && (!args.length || !values.date))
+      throw new PulseError(
+        'CONFIG',
+        'Pass a project and --date YYYY-MM-DD or use release-review --demo.',
+      );
+    if (Number(values.days) > 90)
+      throw new PulseError('CONFIG', 'Release windows must be between 1 and 90 days per side.');
+    if (values.metric && !/^[a-z][a-z0-9_.]{0,127}$/.test(String(values.metric)))
+      throw new PulseError('CONFIG', 'Invalid metric identifier.');
+  }
   for (const name of contract.required ?? [])
     if (typeof values[name] !== 'string' || values[name] === '')
       throw new PulseError('CONFIG', `This command requires --${name}.`);
@@ -162,7 +178,7 @@ export function validateCliInput(
       '--days must be between 1 and 366 and cannot combine with --from.',
     );
   if (
-    ['report', 'brief', 'compare', 'graph', 'review-history'].includes(command) &&
+    ['report', 'brief', 'compare', 'graph', 'review-history', 'release-review'].includes(command) &&
     args.some((id) => !/^[a-z][a-z0-9_-]{0,63}$/.test(id))
   )
     throw new PulseError('CONFIG', 'Pass valid project identifiers.');

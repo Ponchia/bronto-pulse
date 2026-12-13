@@ -1,4 +1,4 @@
-name: Verify Pulse
+name: Verify Riscontro
 on:
   push:
     branches: [main]

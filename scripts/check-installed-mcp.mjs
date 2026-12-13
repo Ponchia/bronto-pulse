@@ -67,6 +67,27 @@ export async function checkMcp(dir, installed) {
     server.packages[0].packageArguments.map((arg) => arg.value),
   );
   const generated = JSON.parse(run('mcp-config', '--demo')).mcpServers['riscontro'];
+  const report = JSON.parse(run('release-review', '--demo', '--metric', 'github.views', '--json'));
+  assert.equal(report.demo, true);
+  assert.equal(report.daysPerSide, 7);
+  const missing = JSON.parse(
+    run(
+      'release-review',
+      'bronto-annotations',
+      '--demo',
+      '--date',
+      new Date(Date.parse(report.releaseDate) + 11 * 86400000).toISOString().slice(0, 10),
+      '--metric',
+      'github.views',
+      '--json',
+    ),
+  );
+  assert.equal(missing.comparisons.items[0].absoluteChange, null);
+  assert.match(missing.comparisons.items[0].reason, /coverage/);
+  const [views] = report.comparisons.items;
+  assert.deepEqual([views.before.value, views.after.value, views.absoluteChange], [167, 266, 99]);
+  assert.equal(report.after.evidenceRef.tool, 'get_project_evidence');
+  assert.match(run('release-review', '--demo', '--metric', 'npm.downloads'), /1483 → 2155/);
   assert.deepEqual(generated.args.slice(1), ['mcp', '--demo']);
   for (const args of [
     ['mcp'],
@@ -98,6 +119,36 @@ export async function checkMcp(dir, installed) {
   const local = JSON.parse(run('mcp-config', '--db', db)).mcpServers['riscontro'];
   assert.deepEqual(local.args.slice(1), ['mcp', '--db', db]);
   await session(local.command, local.args);
+  const readOnly = JSON.parse(
+    run(
+      'release-review',
+      'bronto-ui',
+      '--date',
+      report.releaseDate,
+      '--db',
+      db,
+      '--metric',
+      'github.views',
+      '--json',
+    ),
+  );
+  assert.equal(readOnly.comparisons.items[0].absoluteChange, 99);
+  for (const args of [
+    ['--demo', '--db', db],
+    ['--demo', '--days', '91'],
+    ['--demo', '--date', '2026-02-29'],
+    ['bronto-ui', '--db', db],
+    ['--date', report.releaseDate, '--db', db],
+  ]) {
+    const invalid = spawnSync(bin, ['release-review', ...args], {
+      cwd,
+      env,
+      encoding: 'utf8',
+      timeout: 10000,
+    });
+    assert.equal(invalid.status, 1);
+    assert.equal(invalid.stdout, '');
+  }
   assert.deepEqual(await readFile(db), before);
   console.log(
     'Verified eight installed MCP tools, synthetic stdio startup, configuration and evidence readback.',
