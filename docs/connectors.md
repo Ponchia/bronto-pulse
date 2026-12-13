@@ -11,7 +11,8 @@ account access has been granted or a collector run succeeded.
 
 ## Package, chart and search review
 
-In an empty directory with the beta.5 CLI installed, select only sources you
+Install the CLI from the [beta.5 release archive](https://github.com/Ponchia/riscontro/releases/tag/v0.2.0-beta.5).
+In a new directory with that CLI on your path, select only sources you
 manage. This example uses placeholders. Replace the Artifact Hub package UUID
 with the `package_id` of the exact chart listing, and use the exact verified URL
 prefix or domain property in Search Console.

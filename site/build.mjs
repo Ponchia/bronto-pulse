@@ -163,7 +163,8 @@ const sources = guide(
 <p>Review clicks and impressions separately for Google Search Console and Bing Webmaster Tools. Google’s AI slice overlaps overall search. Bing crawl counts can help explain missing pages. A crawl, an impression and a click describe different events.</p>
 <p>For website activity, connect Cloudflare, Matomo, Plausible or Umami. Match scope, timezone and quality before comparing providers. A separate Sense6 adapter reads project-specific events.</p>
 <h2>Try a read-only review</h2>
-${published.version === '0.2.0-beta.4' ? `<p>The additional registries and channels command are in the <a href="${repo}/blob/main/docs/connectors.md">source checkout</a> for beta.5. After building it, run the synthetic example.</p>${code('node dist/cli.js channels bronto-ui --demo')}` : `<p>Use a synthetic database in memory. This requires Node.js 24.15 or newer.</p>${code(bin + ' channels bronto-ui --demo')}`}
+<p>Use Node.js 24.15 or newer. The first run downloads the CLI. The example runs in memory with synthetic data.</p>
+${published.version === '0.2.0-beta.4' ? `<p>This command uses the <a href="${repo}/releases/tag/v0.2.0-beta.5">GitHub beta.5 archive</a>. The release includes a checksum and instructions for manual verification.</p>${code('npx -y --ignore-scripts https://github.com/Ponchia/riscontro/releases/download/v0.2.0-beta.5/ponchia-riscontro-0.2.0-beta.5.tgz channels bronto-ui --demo')}` : code(bin + ' channels bronto-ui --demo')}
 <p><a href="${repo}/blob/main/docs/connectors.md">Choose your sources and permissions ${arrow}</a></p>`,
 );
 const pages = [

@@ -219,7 +219,8 @@ tag to bootstrap a different package.
 ### Registry listing for the local server
 
 The [public website](https://ponchia.github.io/riscontro/) pins the last
-verified public release in `site/published.json`. Update that pin **after**
+verified public release in `site/published.json`. Update that pin and the npm
+install examples in the README, quickstart and agent guide **after**
 checking both registries. A source version bump alone must never advertise
 an unavailable package. Run `npm run build && npm run site:check` to generate
 and check the static artifact. Serve `artifacts/` locally and visit

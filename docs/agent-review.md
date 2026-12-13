@@ -14,14 +14,14 @@ check.
 ## Quick local setup
 
 Use Node.js 24.15+ and a client that can launch local stdio processes.
-The [registry manifest](../server.json) launches the pinned npm package with
+The [published registry entry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.Ponchia%2Friscontro/versions/latest) launches the pinned npm package with
 `mcp --demo`. It seeds a synthetic in-memory database, locks it for reads,
 and discards it when the session ends. It never uses an existing database or
 calls providers. Use the [README configuration](../README.md#try-it-in-an-mcp-client)
 or generate a launch command with an installed copy.
 
 ```sh
-npm install --save-exact @ponchia/riscontro@0.2.0-beta.5
+npm install --save-exact @ponchia/riscontro@0.2.0-beta.4
 npx riscontro mcp-config --demo
 ```
 
