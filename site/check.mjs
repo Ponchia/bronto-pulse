@@ -6,6 +6,12 @@ const read = (name) => readFile(new URL(name, dir), 'utf8');
 const pkg = JSON.parse(await read('../../package.json'));
 const server = JSON.parse(await read('../../server.json'));
 const { version } = JSON.parse(await read('../../site/published.json'));
+// Source and server versions can advance before npm and the MCP Registry do.
+for (const path of ['README.md', 'docs/quickstart.md', 'docs/agent-review.md']) {
+  const guide = await read('../../' + path);
+  const pins = [...guide.matchAll(/@ponchia\/riscontro@([\w.+-]+)/g)].map((match) => match[1]);
+  assert.deepEqual([...new Set(pins)], [version], path + ' must pin the verified npm release');
+}
 const root = 'https://ponchia.github.io/riscontro/';
 assert.equal(pkg.homepage, root);
 assert.equal(server.websiteUrl, root + 'mcp/');

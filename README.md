@@ -18,12 +18,20 @@ to change. The included demo lets you try that question with fictional data.
 
 MIT licensed · Local or self-hosted · Node.js 24.15+ · Public beta
 
-**Try it in an empty directory** with Node.js 24.15 or newer. Open the
+**New in [GitHub beta.5](https://github.com/Ponchia/riscontro/releases/tag/v0.2.0-beta.5)** ·
+[Check package registries, Helm charts and search visibility](https://ponchia.github.io/riscontro/sources/).
+Run a read-only review in memory with Node.js 24.15 or newer.
+
+```sh
+npx -y --ignore-scripts https://github.com/Ponchia/riscontro/releases/download/v0.2.0-beta.5/ponchia-riscontro-0.2.0-beta.5.tgz channels bronto-ui --demo
+```
+
+**Try the npm demo in an empty directory.** Open the
 loopback URL printed by the CLI and enter its session token there.
 The dashboard uses synthetic data and creates local files in `.pulse/`.
 
 ```sh
-npx -y @ponchia/riscontro@0.2.0-beta.5 demo --scenario evidence --serve
+npx -y @ponchia/riscontro@0.2.0-beta.4 demo --scenario evidence --serve
 ```
 
 Or [inspect the two seven-day windows online](https://ponchia.github.io/riscontro/release-review/).
@@ -44,7 +52,7 @@ keys, database file or background collection.
   "mcpServers": {
     "riscontro": {
       "command": "npx",
-      "args": ["-y", "@ponchia/riscontro@0.2.0-beta.5", "mcp", "--demo"]
+      "args": ["-y", "@ponchia/riscontro@0.2.0-beta.4", "mcp", "--demo"]
     }
   }
 }
@@ -66,7 +74,7 @@ whole installation. You choose the client, database and collection schedule.
 To use the CLI and library in a project, start with the pinned beta.
 
 ```sh
-npm install --save-exact @ponchia/riscontro@0.2.0-beta.5
+npm install --save-exact @ponchia/riscontro@0.2.0-beta.4
 npx riscontro demo --scenario evidence
 npx riscontro mcp-config --db .pulse/demo-evidence.db
 ```
@@ -94,10 +102,14 @@ and how to connect an assistant after collection.
 
 ## Run the complete demo
 
-The CLI in beta.5 includes read-only release comparisons and source reviews.
-Run the two examples in memory without an MCP client or provider credentials.
+For the beta.5 commands below, download the archive and checksum from the
+[GitHub prerelease](https://github.com/Ponchia/riscontro/releases/tag/v0.2.0-beta.5)
+into an empty directory. Verify and install it, then run either demo without
+an MCP client or provider credentials.
 
 ```sh
+sha256sum --check SHA256SUMS.txt
+npm install --ignore-scripts ./ponchia-riscontro-0.2.0-beta.5.tgz
 npx riscontro release-review --demo --metric github.views
 npx riscontro channels bronto-ui --demo
 npx riscontro channels personal --demo --json
@@ -180,8 +192,9 @@ persistence without using real provider credentials or changing production.
 ## Connector discovery and external analytics
 
 The [source guide](https://ponchia.github.io/riscontro/sources/) explains
-what a listing view, archive download or registry pull can tell you. Start
-with `riscontro init --project my-lib --package @example/my-lib --npm-versions`
+what a listing view, archive download or registry pull can tell you. With the
+[beta.5 CLI](#run-the-complete-demo), start with
+`riscontro init --project my-lib --package @example/my-lib --npm-versions`
 or [configure multiple registries and search properties](docs/connectors.md).
 `riscontro channels my-lib` keeps daily totals, snapshots and their coverage
 separate. Existing projects keep their current collection scope.
