@@ -107,8 +107,16 @@ export async function collectMatomo(
         } else {
           const action = text(row.label, 'Matomo event action', 160);
           // Ignore all unapproved actions before persisting any label or value.
-          if (r.eventNames.includes(action))
-            add('matomo.events', date, row.nb_events, { event: action });
+          if (!r.eventNames.includes(action)) continue;
+          // Events.getAction can encode the archived count as a decimal string.
+          // Leave range and safe-integer checks to the shared metric validator.
+          const count = row.nb_events;
+          add(
+            'matomo.events',
+            date,
+            typeof count === 'string' && /^\d+$/.test(count) ? Number(count) : count,
+            { event: action },
+          );
         }
       }
     }

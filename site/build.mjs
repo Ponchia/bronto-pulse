@@ -243,6 +243,7 @@ function render([slug, title, description, content]) {
     ],
   };
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+ ${slug === '' ? '<meta name="google-site-verification" content="K-8YGp9NUB6sXf1b_h5diuvu-4erVujloeH4wL1kGfg" /><meta name="msvalidate.01" content="EBC08C0B8715398795FFEDE55C8375CA">' : ''}
  <title>${esc(title)}</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="${url}">
  <meta property="og:url" content="${url}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:type" content="website"><meta property="og:site_name" content="Riscontro">
  <meta property="og:image" content="${root}social.png"><meta property="og:image:alt" content="Riscontro — compare GitHub views, npm downloads and site traffic around a release."><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">

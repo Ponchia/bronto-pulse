@@ -294,7 +294,8 @@ test('Matomo strips URL data, retains referrer hosts and ignores actions outside
     'Referrers.getWebsites': [{ label: 'https://example.net/private?secret=x', nb_visits: 2 }],
     'Events.getAction': [
       { label: 'contact_link', nb_events: 2 },
-      { label: 'private_form_value', nb_events: 99 },
+      { label: 'contact_link', nb_events: '1' },
+      { label: 'private_form_value', nb_events: 'ignored' },
     ],
   };
   const context = ctx(config, []);
@@ -323,6 +324,11 @@ test('Matomo strips URL data, retains referrer hosts and ignores actions outside
   assert.equal(refs.observations[0]?.dimensions.referrer, 'example.net');
   assert.equal(events.observations.length, 1);
   assert.equal(events.observations[0]?.dimensions.event, 'contact_link');
+  assert.equal(events.observations[0]?.value, 3);
+  for (const count of ['', ' ', '-1', '1.2', '1e3', '0x10', '9007199254740992', null]) {
+    payloads['Events.getAction'] = [{ label: 'contact_link', nb_events: count }];
+    await assert.rejects(collectMatomo(resource, 'events', context), /invalid matomo\.events/);
+  }
   assert.ok(!JSON.stringify([pages, refs, events]).includes('private@'));
   assert.ok(!JSON.stringify([pages, refs, events]).includes('private_form_value'));
 });

@@ -38,6 +38,9 @@ for (const slug of routes) {
   const html = await read(slug + 'index.html');
   const url = root + slug;
   assert.equal(html.match(/<h1>/g)?.length, 1);
+  for (const name of ['google-site-verification', 'msvalidate.01']) {
+    assert.equal(html.split(`<meta name="${name}" content="`).length - 1, slug === '' ? 1 : 0);
+  }
   assert.ok(html.includes('rel="canonical" href="' + url + '"'));
   assert.ok(html.includes('property="og:url" content="' + url + '"'));
   assert.ok(html.includes('property="og:image" content="' + root + 'social.png"'));
