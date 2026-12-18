@@ -325,6 +325,24 @@ test('Matomo strips URL data, retains referrer hosts and ignores actions outside
   assert.equal(events.observations.length, 1);
   assert.equal(events.observations[0]?.dimensions.event, 'contact_link');
   assert.equal(events.observations[0]?.value, 3);
+  const store = await database(config);
+  try {
+    await publish(store, config, events.observations, 'events');
+    const report = await projectReport(config, store, 'project', window, now);
+    assert.deepEqual(
+      report.breakdowns.map((row) => [row.group, row.dimensions.event, row.value]),
+      [['events', 'contact_link', 3]],
+    );
+    assert.ok(!report.cards.some((card) => card.metric === 'matomo.events'));
+    const removed = structuredClone(config);
+    const site = removed.resources[0]!;
+    if (site.provider !== 'matomo') assert.fail();
+    site.eventNames = ['other_action'];
+    const filtered = await projectReport(removed, store, 'project', window, now);
+    assert.equal(filtered.breakdowns.length, 0);
+  } finally {
+    store.driver.close?.();
+  }
   for (const count of ['', ' ', '-1', '1.2', '1e3', '0x10', '9007199254740992', null]) {
     payloads['Events.getAction'] = [{ label: 'contact_link', nb_events: count }];
     await assert.rejects(collectMatomo(resource, 'events', context), /invalid matomo\.events/);

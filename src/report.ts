@@ -472,7 +472,12 @@ export async function projectReport(
       (o) =>
         o.to >= window.from &&
         allowed(o, binding) &&
-        ['referrers', 'paths', 'pages', 'queries'].includes(o.group),
+        (['referrers', 'paths', 'pages', 'queries'].includes(o.group) ||
+          (resource.provider === 'matomo' &&
+            resource.groups.includes('events') &&
+            o.group === 'events' &&
+            o.metric === 'matomo.events' &&
+            resource.eventNames.includes(o.dimensions.event ?? ''))),
     );
     for (const o of details.slice(0, 2000))
       breakdowns.push({
