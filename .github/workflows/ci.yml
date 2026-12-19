@@ -19,9 +19,9 @@ jobs:
     # Live provider credentials and analytics never enter this workflow.
     runs-on: ubuntu-24.04
     # Use the preinstalled browsers and OS dependencies from an immutable
-    # Playwright image; avoid apt mirror DNS failures during npm PR verification.
+    # Playwright image. Only the Python test fixtures need an OS package.
     container:
-      image: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
+      image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -40,6 +40,11 @@ jobs:
         run: |
           node --version
           node -e 'const v=process.versions.node.split(".").map(Number); if(v[0]<24||(v[0]===24&&v[1]<15))process.exit(1)'
+      - name: Install Python for archive and backup tests
+        run: |
+          apt-get -o Acquire::Retries=3 update
+          apt-get -o Acquire::Retries=3 install -y --no-install-recommends python3
+          python3 -c 'import sqlite3, tarfile'
       - run: npm ci
       - run: npm run check
       # Independent TLS/adversarial acceptance is a required release gate too.
